@@ -32,6 +32,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import com.luna.music.ui.components.LocalBackdropPan
 import com.luna.music.ui.components.BackdropPan
 import com.luna.music.ui.components.HomeAppBar
+import com.luna.music.ui.components.AppBarDismissal
+import com.luna.music.ui.components.HomeAppBarRestingHeight
+import com.luna.music.ui.components.LocalAppBarDismissal
+import com.luna.music.ui.components.dismissesOpenAppBar
 import com.luna.music.ui.components.LocalHomeBarSpace
 import com.metrocompose.MetroBarRiseMillis
 import androidx.compose.foundation.layout.navigationBars
@@ -172,7 +176,13 @@ fun MetroMusicRoot(
     val onHome = nav.current == Screen.Collection
     val navigationInsetPx =
         with(density) { WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().roundToPx() }
-    var appBarPx by remember { mutableIntStateOf(0) }
+    // The bar's height at rest, which is a constant: the bar is minimized there (see HomeAppBar), and
+    // opening it slides it up *over* the strip rather than pushing the strip and the page up with it,
+    // as an open application bar covered the page on the phone. Measuring the open bar instead would
+    // re-lay out the whole panorama on every frame of the bar opening.
+    val appBarPx = with(density) { HomeAppBarRestingHeight.roundToPx() }
+    var appBarOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(onHome) { if (!onHome) appBarOpen = false }
     val appBarShown by animateFloatAsState(
         targetValue = if (onHome) 1f else 0f,
         animationSpec = tween(MetroBarRiseMillis),
@@ -292,9 +302,20 @@ fun MetroMusicRoot(
     // One backdrop for the whole app: pages inside a MetroBackdrop leave their own background off, so
     // the gradient (or the cover, if settings say so) stays put while pages come and go over it
     // instead of the panorama having a wallpaper and every detail page dropping to flat black.
-    CompositionLocalProvider(LocalBackdropPan provides backdropPan) {
+    // An open application bar closes on a tap anywhere outside it (see ApplicationBar); this is
+    // the one place that hears every tap in the window.
+    val appBarDismissal = remember { AppBarDismissal() }
+    CompositionLocalProvider(
+        LocalBackdropPan provides backdropPan,
+        LocalAppBarDismissal provides appBarDismissal
+    ) {
     MetroBackdrop(backdrop = { AppBackdrop() }) {
-        Box(Modifier.fillMaxSize().onSizeChanged { windowHeightPx = it.height }) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .onSizeChanged { windowHeightPx = it.height }
+                .dismissesOpenAppBar(appBarDismissal)
+        ) {
         // No inset here on purpose: every page fills the window and the framework's own
         // components — MetroPage, MetroPanorama, MetroBottomBar — keep their *content* clear of the
         // gesture bar while their surfaces reach the bottom edge. Padding the whole column instead
@@ -386,10 +407,12 @@ fun MetroMusicRoot(
         if (appBarPresent) {
             HomeAppBar(
                 onSearch = { nav.push(Screen.Search) },
+                onSettings = { nav.push(Screen.Settings) },
                 insetNavigationBar = true,
+                expanded = appBarOpen,
+                onExpandedChange = { appBarOpen = it },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .onSizeChanged { appBarPx = (it.height - navigationInsetPx).coerceAtLeast(0) }
                     .graphicsLayer {
                         val covered = (rising.progress / StripHandOff).coerceIn(0f, 1f)
                         alpha = (1f - covered) * appBarShown
@@ -495,7 +518,7 @@ fun MetroMusicRoot(
             text = stringResource(R.string.queued_heading),
             color = MetroTheme.colors.subtle,
             fontFamily = MetroRegular,
-            fontSize = 11.sp
+            fontSize = 15.sp
         )
         Text(
             text = notice?.label.orEmpty(),
@@ -508,9 +531,9 @@ fun MetroMusicRoot(
         if (notice != null && notice.count > 1) {
             Text(
                 text = formatTrackCount(notice.count),
-                color = MetroTheme.colors.dim,
+                color = MetroTheme.colors.subtle,
                 fontFamily = MetroRegular,
-                fontSize = 12.sp
+                fontSize = 15.sp
             )
         }
     }
@@ -563,7 +586,8 @@ fun MetroMusicRoot(
     // falls through to the system and closes the activity the way it normally would. No `finish()`,
     // and nothing to get wrong about which press was which.
     var leaving by remember { mutableStateOf(false) }
-    BackHandler(enabled = !playerOpen && !nav.canGoBack && !leaving) { leaving = true }
+    // Not while the home app bar is open: Back closes that first (see ApplicationBar).
+    BackHandler(enabled = !playerOpen && !nav.canGoBack && !leaving && !appBarOpen) { leaving = true }
     DropBanner(visible = leaving, onHide = { leaving = false }, lingerMillis = LeaveHintMillis) {
         Text(
             text = stringResource(R.string.press_back_again),
