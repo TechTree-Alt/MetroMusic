@@ -75,7 +75,7 @@ import java.util.Locale
  * One page of settings.
  *
  * Settings are pages rather than one long scroll because that is how the phone did it and because
- * the panorama's settings section is already the index — a second index inside a single page would
+ * the settings page is already the index — a second index inside a single page would
  * be one level of scrolling too many. The dispatch lives here so the shell has one branch to add.
  */
 @Composable

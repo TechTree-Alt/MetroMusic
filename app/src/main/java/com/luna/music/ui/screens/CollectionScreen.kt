@@ -69,7 +69,6 @@ import com.luna.music.ui.components.WideTile
 import com.luna.music.ui.components.rememberPlaylistPicker
 import com.luna.music.ui.components.rememberTrackActions
 import com.luna.music.ui.nav.Screen
-import com.luna.music.ui.nav.SettingsPage
 
 /**
  * The home page, and the whole library on it: a WP8 panorama whose sections *are* the ways of
@@ -210,7 +209,7 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                         key = section,
                         headerPadding = 24.dp,
                         // Only the sections that are lists of named things can be searched; tapping
-                        // "playlists" or "settings" has nothing to filter.
+                        // "playlists" or "history" has nothing to filter.
                         onHeaderClick = if (section in Searchable) {
                             { toggleSearch(section) }
                         } else {
@@ -297,7 +296,6 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                                 loaded = loaded,
                                 onNavigate = onNavigate
                             )
-                            LibrarySection.Settings -> SettingsSection(modifier, onNavigate)
                         }
                       }
                     }
@@ -507,7 +505,6 @@ internal fun sectionTitleOf(section: LibrarySection): Int = when (section) {
     LibrarySection.Genres -> R.string.section_genres
     LibrarySection.More -> R.string.section_more
     LibrarySection.History -> R.string.section_history
-    LibrarySection.Settings -> R.string.section_settings
 }
 
 /**
@@ -565,37 +562,6 @@ private fun PlaylistsSection(
 
 /** Space after the last row of a hand-rolled section list, matching what MetroLongList leaves. */
 private val SectionEndGap = 20.dp
-
-/**
- * Settings as a section of the panorama: an index of pages, not a wall of switches.
- *
- * It is last in the default order and the panorama wraps, so this is one swipe *left* of the landing
- * section — the place a WP8 user would look for it, without it sitting between the library and the
- * music.
- */
-@Composable
-private fun SettingsSection(modifier: Modifier, onNavigate: (Screen) -> Unit) {
-    LazyColumn(modifier) {
-        SettingsPage.entries.forEach { page ->
-            item(key = page.name) { SettingsIndexRow(page, onNavigate) }
-            if (page == SettingsPage.Hidden) item(key = "rescan") { RescanRow() }
-        }
-        item { MetroBottomInset(extra = SectionEndGap) }
-    }
-}
-
-/**
- * One row of the settings index. Its name and description come from the same place the standalone
- * settings page reads them, so the two lists cannot drift apart.
- */
-@Composable
-private fun SettingsIndexRow(page: SettingsPage, onNavigate: (Screen) -> Unit) {
-    ListRow(
-        primary = stringResource(titleOf(page)),
-        secondary = subtitleOf(page)?.let { stringResource(it) },
-        onClick = { onNavigate(Screen.SettingsDetail(page)) }
-    )
-}
 
 @Composable
 private fun HistorySection(

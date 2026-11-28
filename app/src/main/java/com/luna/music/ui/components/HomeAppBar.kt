@@ -54,7 +54,8 @@ fun HomeAppBar(
             AppBarAction(label = search, icon = { tint -> SearchGlyph(tint) }, onClick = onSearch)
         ),
         // Settings in the menu, where Windows Phone apps kept them: reachable from every section of
-        // the panorama, and still reachable if the settings section itself is turned off.
+        // the panorama. This is the only way to them from the home screen; the panorama has no
+        // settings section.
         menuItems = listOf(
             AppBarMenuItem(label = stringResource(R.string.section_settings), onClick = onSettings)
         ),

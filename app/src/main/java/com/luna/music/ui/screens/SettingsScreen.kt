@@ -26,11 +26,9 @@ import com.luna.music.ui.nav.Screen
 import com.luna.music.ui.nav.SettingsPage
 
 /**
- * Settings as a page, for the ways in that are not the panorama: the home-screen tile's
- * `screen=Settings` extra, and a restored back stack that was inside settings when the process died.
- *
- * The same index the panorama's settings section shows, deliberately — there is one list of settings
- * pages in this app, and it should be the same list wherever you meet it.
+ * Settings as a page: the index of settings pages, opened from the home screen's application bar menu
+ * ("…"), the home-screen tile's `screen=Settings` extra, or a restored back stack that was inside
+ * settings when the process died.
  */
 @Composable
 fun SettingsScreen(onNavigate: (Screen) -> Unit) {
@@ -65,9 +63,8 @@ fun SettingsScreen(onNavigate: (Screen) -> Unit) {
 }
 
 /**
- * Looks for new music. Not a page but an action, and it sits in the settings index under "hidden" —
- * on this page and in the panorama's settings section alike — rather than in a section of the
- * panorama of its own. While a scan is running the row says so.
+ * Looks for new music. Not a page but an action, and it sits in the settings index under "hidden"
+ * rather than in a section of the panorama of its own. While a scan is running the row says so.
  */
 @Composable
 internal fun RescanRow() {
@@ -83,8 +80,7 @@ internal fun RescanRow() {
 /**
  * The name and the one-line description of each settings page, as resource ids.
  *
- * Ids rather than strings so both the panorama's section and this page can use them, and neither has
- * to be composable just to name a row.
+ * Ids rather than strings so nothing has to be composable just to name a row.
  */
 @StringRes
 internal fun titleOf(page: SettingsPage): Int = when (page) {

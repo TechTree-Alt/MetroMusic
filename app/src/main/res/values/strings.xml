@@ -166,8 +166,8 @@
     <string name="interface_sections">sections</string>
     <string name="interface_sections_explainer">The order they come in when you swipe, and which of them are there at all.
         The panorama wraps, so the last one is also one swipe to the left of the first. Microsoft
-        recommends no more than four sections on a panorama; settings stays in the home screen\'s
-        menu, under “…”, with its section off.</string>
+        recommends no more than four sections on a panorama; settings is in the home screen\'s
+        menu, under “…”.</string>
     <string name="interface_move_up">▲</string>
     <string name="interface_move_down">▼</string>
     <string name="interface_screen">screen</string>

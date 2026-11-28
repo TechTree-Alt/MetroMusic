@@ -147,7 +147,7 @@
     <string name="interface_sections">섹션</string>
     <string name="interface_sections_explainer">밀어서 넘길 때 나오는 순서이고, 어떤 섹션을 둘지도 여기서 정해요. 파노라마는 끝과 처음이
         이어지므로, 마지막 섹션은 첫 섹션에서 왼쪽으로 한 번 밀면 나와요. Microsoft는 파노라마에
-        섹션을 네 개 이하로 두라고 권장해요. 설정 섹션을 꺼도 홈 화면의 “…” 메뉴에서 설정을 열 수 있어요.</string>
+        섹션을 네 개 이하로 두라고 권장해요. 설정은 홈 화면의 “…” 메뉴에 있어요.</string>
     <string name="interface_move_up">▲</string>
     <string name="interface_move_down">▼</string>
     <string name="interface_screen">화면</string>
