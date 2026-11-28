@@ -383,6 +383,13 @@ private val LightChrome = Color(0xFFDDDDDD)
 /** The ring: WP8's 48-pixel icon circle, at the same scale. */
 internal val RingSize = 40.dp
 
+/**
+ * The height of a shut bar in [ApplicationBarMode.Default]: the ring and the 10dp above and below it
+ * that each button's target adds (see AppBarRingButton). Public for the same reason as
+ * [MinimizedHeight].
+ */
+val DefaultHeight: Dp = RingSize + 20.dp
+
 private val GlyphSize = 20.sp
 
 /** 48dp: over the guide's 7 mm floor for a touch target. */

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Search is always one tap away on the home screen.** The home screen's app bar is no longer a
+  minimized strip that has to be opened first: it stays at full size with the search button showing,
+  and it sits above the now-playing strip instead of under it. Settings are still in its "…" menu.
+- **The volume banner counts to 100.** It used to show Android's raw volume step, which runs to 15 on
+  most phones and to 25, 30 or more on others, so the number meant little. It is a percentage now.
+
 **Closer to the Windows Phone 8 design guidelines.** A pass over the app against Microsoft's own
 documents for the platform — the Windows Phone 8 SDK's documentation and theme resources, the
 Windows Phone Toolkit's control templates, and the UI Design and Interaction Guide (see

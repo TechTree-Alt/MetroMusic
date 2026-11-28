@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +29,7 @@ import com.luna.music.ui.components.TurnstilePage
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import com.luna.music.ui.components.LocalBackdropPan
 import com.luna.music.ui.components.BackdropPan
@@ -157,15 +159,14 @@ fun MetroMusicRoot(
     // The player's position between the strip and the whole screen, which a finger can hold anywhere.
     // `playerOpen` stays the app's truth — a tap, Back, the widget all set it and the page follows —
     // and a drag reports back through `onOpenChange`, so the two never disagree about what is open.
-    // The home screen's application bar sits *under* the strip, at the very bottom, where WP8 kept a
-    // page's commands. So on the home screen the strip is that much higher, and the player has to rise
-    // out of the strip's real top edge: the bar's height (its content, not the gesture bar under it,
-    // which the rising page adds by itself) goes into the height the page rests at.
+    // The home screen's application bar sits directly *above* the strip, at full size, so its search
+    // button is always there to tap. The strip stays at the very bottom on every screen, and the
+    // player rises out of its top edge as it does everywhere else; it covers the bar on the way up.
     //
     // **It never changes the height of the page area.** Every page is laid out at the same height
-    // whatever screen it is: the bar is drawn *over* the bottom of the screen rather than taking a
-    // place in the column, the strip is drawn raised by the bar's height while the bar is there, and
-    // the home screen keeps that much room clear at its own bottom ([LocalHomeBarSpace]).
+    // whatever screen it is: the bar is drawn *over* the bottom of the page area rather than taking a
+    // place in the column, and the home screen keeps that much room clear at its own bottom
+    // ([LocalHomeBarSpace]).
     //
     // It used to take a place in the column, and the page area above it changed height whenever it
     // came or went. Growing, that re-laid out the panorama on every frame of the page turn; taking its
@@ -176,9 +177,9 @@ fun MetroMusicRoot(
     val onHome = nav.current == Screen.Collection
     val navigationInsetPx =
         with(density) { WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().roundToPx() }
-    // The bar's height at rest, which is a constant: the bar is minimized there (see HomeAppBar), and
-    // opening it slides it up *over* the strip rather than pushing the strip and the page up with it,
-    // as an open application bar covered the page on the phone. Measuring the open bar instead would
+    // The bar's height at rest, which is a constant (see HomeAppBar), and opening it slides it up
+    // *over* the page rather than pushing the page up with it, as an open application bar covered the
+    // page on the phone. Measuring the open bar instead would
     // re-lay out the whole panorama on every frame of the bar opening.
     val appBarPx = with(density) { HomeAppBarRestingHeight.roundToPx() }
     var appBarOpen by rememberSaveable { mutableStateOf(false) }
@@ -189,7 +190,14 @@ fun MetroMusicRoot(
         label = "app bar"
     )
     val appBarPresent = onHome || appBarShown > 0f
-    val appBarHeight = if (appBarPresent) with(density) { appBarPx.toDp() } else 0.dp
+    // How far up the bar sits: on top of the strip when there is one, which is the strip itself and
+    // the gesture bar under it; at the bottom edge otherwise, where the bar clears the gesture bar.
+    val navigationInset = with(density) { navigationInsetPx.toDp() }
+    val appBarLift by animateDpAsState(
+        targetValue = if (playerState.hasTrack) MiniPlayerHeight + navigationInset else 0.dp,
+        animationSpec = tween(MetroBarRiseMillis),
+        label = "app bar lift"
+    )
     // What the home screen keeps clear under its sections: the bar, and the gesture bar under it as
     // well when there is no strip — the strip, when there is one, answers for the gesture bar itself.
     val homeBarSpace = with(density) {
@@ -199,7 +207,7 @@ fun MetroMusicRoot(
 
     val rising = rememberMetroRisingPage(
         open = playerOpen,
-        fromHeight = MiniPlayerHeight + appBarHeight,
+        fromHeight = MiniPlayerHeight,
         windowHeight = if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified,
         onOpenChange = { playerOpen = it }
     )
@@ -378,10 +386,6 @@ fun MetroMusicRoot(
             // it the player's full-bleed artwork ends its drop by turning into a black rectangle.
             MetroBottomBar(
                 visible = playerState.hasTrack,
-                // Raised by the bar's height while the bar is there, so it sits on top of it.
-                modifier = Modifier.graphicsLayer {
-                    translationY = -appBarShown * appBarPx
-                },
                 // Solid, in the theme's background: white in the light theme, black in the dark one,
                 // and the user's own colour when one is chosen in Settings → theme. It used to show the
                 // top band of the playing cover, to match the player rising out of it; the player's
@@ -394,11 +398,11 @@ fun MetroMusicRoot(
             }
         }
 
-        // The home screen's application bar, over the bottom of the screen, under the strip — which
-        // is drawn raised by its height. It belongs to the home screen alone, so it slides away as a
-        // page is opened over it and slides back on the way home.
+        // The home screen's application bar, directly above the strip (or at the bottom edge when
+        // nothing is playing), always at full size so search is one easy tap. It belongs to the home
+        // screen alone, so it slides away as a page is opened over it and slides back on the way home.
         //
-        // The player rises out of the strip above it and covers it on the way up; on the way back
+        // The player rises out of the strip below it and covers it on the way up; on the way back
         // down the bar comes back with the strip, fading in as it rises into place over the last
         // stretch of the drop — the same hand-off as the strip's (see StripHandOff).
         //
@@ -408,11 +412,12 @@ fun MetroMusicRoot(
             HomeAppBar(
                 onSearch = { nav.push(Screen.Search) },
                 onSettings = { nav.push(Screen.Settings) },
-                insetNavigationBar = true,
+                insetNavigationBar = !playerState.hasTrack,
                 expanded = appBarOpen,
                 onExpandedChange = { appBarOpen = it },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
+                    .padding(bottom = appBarLift)
                     .graphicsLayer {
                         val covered = (rising.progress / StripHandOff).coerceIn(0f, 1f)
                         alpha = (1f - covered) * appBarShown
@@ -486,7 +491,7 @@ fun MetroMusicRoot(
                     .alignByBaseline()
             )
             Text(
-                text = volume.step.toString(),
+                text = volume.percent.toString(),
                 color = MetroTheme.colors.fg,
                 fontFamily = MetroLight,
                 fontSize = 30.sp,

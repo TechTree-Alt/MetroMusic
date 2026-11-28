@@ -23,13 +23,12 @@ import com.luna.music.R
 import kotlin.math.sqrt
 
 /**
- * The home panorama's application bar: WP8's own, **minimized**, as the design guidelines for the
- * Panorama control ask of any app bar on a panorama.
+ * The home panorama's application bar, always at full size: the search ring is showing all the time,
+ * one tap from every section, rather than hidden behind a minimized strip that has to be opened first.
+ * It sits directly above the now-playing strip (or at the bottom edge when nothing is playing).
  *
- * Shut, it is a thin strip of the phone's chrome grey with the "…" at its right end, which is all the
- * height the panorama gives up to it; the lists want every pixel of the rest. Tapping the strip slides
- * it up to show its button with the caption under it and the menu, and using either, tapping outside,
- * or Back puts it away again. See [ApplicationBar].
+ * The "…" at its right end slides it up to show the button's caption and the menu; using either,
+ * tapping outside, or Back puts it away again. See [ApplicationBar].
  *
  * @param insetNavigationBar whether this bar is the last thing on the screen and has to clear the
  *   gesture bar itself. Animated, so the bar does not jump when that changes.
@@ -59,7 +58,7 @@ fun HomeAppBar(
         menuItems = listOf(
             AppBarMenuItem(label = stringResource(R.string.section_settings), onClick = onSettings)
         ),
-        mode = ApplicationBarMode.Minimized,
+        mode = ApplicationBarMode.Default,
         bottomPadding = bottom,
         expanded = expanded,
         onExpandedChange = onExpandedChange,
@@ -67,8 +66,8 @@ fun HomeAppBar(
     )
 }
 
-/** How tall the home screen's bar is at rest — shut, minimized — without the gesture bar under it. */
-val HomeAppBarRestingHeight: Dp = MinimizedHeight
+/** How tall the home screen's bar is at rest — shut — without the gesture bar under it. */
+val HomeAppBarRestingHeight: Dp = DefaultHeight
 
 /**
  * The WP8 search mark, drawn rather than typed: a lens with its handle running down to the *left*,
