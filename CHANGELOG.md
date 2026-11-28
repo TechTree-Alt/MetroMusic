@@ -5,6 +5,10 @@
 - **Search is always one tap away on the home screen.** The home screen's app bar is no longer a
   minimized strip that has to be opened first: it stays at full size with the search button showing,
   and it sits above the now-playing strip instead of under it. Settings are still in its "…" menu.
+- **"more" is now "playlists".** The home screen's "more" section shows your playlists themselves —
+  favorites first, then each playlist, a tap from its page — with a last row that opens the playlists
+  page for making, importing, renaming and deleting them. Rescan has moved to settings, under
+  "hidden".
 - **The volume banner counts to 100.** It used to show Android's raw volume step, which runs to 15 on
   most phones and to 25, 30 or more on others, so the number meant little. It is a percentage now.
 

@@ -59,7 +59,7 @@
     <string name="section_albums">albums</string>
     <string name="section_songs">songs</string>
     <string name="section_genres">genres</string>
-    <string name="section_more">more</string>
+    <string name="section_more">playlists</string>
     <string name="section_history">history</string>
     <string name="section_settings">settings</string>
     <string name="row_playlists">playlists</string>
@@ -517,6 +517,9 @@
     <string name="playlist_empty">Nothing here yet — tap + below to add songs, or hold an album, an
         artist or a song anywhere in the app</string>
     <string name="playlists_empty">No playlists yet — tap + to make one</string>
+    <string name="playlists_manage">manage playlists</string>
+    <string name="playlists_manage_hint">new, import, rename, delete</string>
+    <string name="playlists_section_empty">No playlists yet — make one under manage playlists</string>
     <string name="playlists_favorites">favorites</string>
     <!-- The playlists page's app-bar button that plays the favorites; a verb, as a button is. -->
     <string name="playlists_play_favorites">play favorites</string>

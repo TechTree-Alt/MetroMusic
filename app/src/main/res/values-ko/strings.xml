@@ -44,7 +44,7 @@
     <string name="section_albums">앨범</string>
     <string name="section_songs">노래</string>
     <string name="section_genres">장르</string>
-    <string name="section_more">더 보기</string>
+    <string name="section_more">재생목록</string>
     <string name="section_history">기록</string>
     <string name="section_settings">설정</string>
     <string name="row_playlists">재생목록</string>
@@ -469,6 +469,9 @@
     <string name="playlist_empty">아직 비어 있어요 — 아래의 +를 탭해 노래를 추가하거나, 앱 어디서든 앨범, 아티스트,
         노래를 길게 누르세요</string>
     <string name="playlists_empty">아직 재생목록이 없어요 — +를 탭해서 만드세요</string>
+    <string name="playlists_manage">재생목록 관리</string>
+    <string name="playlists_manage_hint">새로 만들기, 가져오기, 이름 바꾸기, 삭제</string>
+    <string name="playlists_section_empty">아직 재생목록이 없어요 — 재생목록 관리에서 만드세요</string>
     <string name="playlists_favorites">즐겨찾기</string>
     <!-- The playlists page's app-bar button that plays the favorites; a verb, as a button is. -->
     <string name="playlists_play_favorites">즐겨찾기 재생</string>

@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -56,10 +55,13 @@ import com.metrocompose.MetroBottomInset
 import com.metrocompose.MetroEmptyNote
 import com.metrocompose.MetroPanorama
 import com.metrocompose.MetroPanoramaSection
-import com.metrocompose.MetroProgressDots
 import com.luna.music.R
 import com.luna.music.core.LocalServices
 import com.luna.music.data.model.Album
+import com.luna.music.data.model.Library
+import com.luna.music.data.model.Track
+import com.luna.music.data.playlist.Playlist
+import com.luna.music.ui.formatTrackCount
 import com.luna.music.data.store.LibrarySection
 import com.luna.music.ui.components.PlaylistPickerHost
 import com.luna.music.ui.components.TrackActionsHost
@@ -89,7 +91,6 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
     val playlists by services.playlists.playlists.collectAsStateWithLifecycle()
     val playerState by services.player.state.collectAsStateWithLifecycle()
     val settings by services.settings.settings.collectAsStateWithLifecycle()
-    val scanning by services.library.scanning.collectAsStateWithLifecycle()
     val loaded by services.library.loaded.collectAsStateWithLifecycle()
     val actions = rememberTrackActions()
 
@@ -209,7 +210,7 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                         key = section,
                         headerPadding = 24.dp,
                         // Only the sections that are lists of named things can be searched; tapping
-                        // "more" or "settings" has nothing to filter.
+                        // "playlists" or "settings" has nothing to filter.
                         onHeaderClick = if (section in Searchable) {
                             { toggleSearch(section) }
                         } else {
@@ -281,11 +282,13 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                             )
                             LibrarySection.Genres ->
                                 GenresSection(library, modifier, onNavigate, picker)
-                            LibrarySection.More -> MoreSection(
+                            LibrarySection.More -> PlaylistsSection(
                                 modifier = modifier,
-                                playlistCount = playlists.items.size,
-                                scanning = scanning,
-                                onRescan = { services.library.rescan() },
+                                library = library,
+                                favoriteIds = stats.favorites,
+                                playlists = playlists.items,
+                                loaded = playlists.loaded,
+                                onPlay = { tracks -> services.player.play(tracks, 0) },
                                 onNavigate = onNavigate
                             )
                             LibrarySection.History -> HistorySection(
@@ -507,35 +510,52 @@ internal fun sectionTitleOf(section: LibrarySection): Int = when (section) {
     LibrarySection.Settings -> R.string.section_settings
 }
 
+/**
+ * The playlists themselves, right on the panorama: favorites first, as on the playlists page, then
+ * each playlist, a tap away from its own page. Making, importing, renaming and deleting stay on the
+ * playlists page (with its application bar and hold menus), which the last row opens.
+ *
+ * This section used to be "more": a row to that page and a rescan row. Rescan lives in settings now,
+ * under "hidden". The enum keeps its old name, [LibrarySection.More], because the name is what the
+ * saved section order and the hidden-sections set store.
+ */
 @Composable
-private fun MoreSection(
+private fun PlaylistsSection(
     modifier: Modifier,
-    playlistCount: Int,
-    scanning: Boolean,
-    onRescan: () -> Unit,
+    library: Library,
+    favoriteIds: Set<Long>,
+    playlists: List<Playlist>,
+    loaded: Boolean,
+    onPlay: (List<Track>) -> Unit,
     onNavigate: (Screen) -> Unit
 ) {
+    val favorites = remember(library, favoriteIds) {
+        library.tracks.filter { it.id in favoriteIds }
+    }
     LazyColumn(modifier) {
-        // Searching the whole library used to be the first row here; it is the application bar's
-        // search button now, which every section can reach.
-        item {
-            ListRow(stringResource(R.string.row_playlists), "$playlistCount") {
-                onNavigate(Screen.Playlists)
-            }
-        }
-        item {
+        item(key = "favorites") {
             ListRow(
-                primary = stringResource(R.string.row_rescan),
-                secondary = stringResource(R.string.row_rescan_hint),
-                onClick = onRescan
+                primary = stringResource(R.string.playlists_favorites),
+                secondary = formatTrackCount(favorites.size),
+                onClick = { if (favorites.isNotEmpty()) onPlay(favorites) }
             )
         }
-        if (scanning) {
-            item {
-                Box(Modifier.padding(top = 20.dp, start = 24.dp, end = 24.dp)) {
-                    MetroProgressDots()
-                }
-            }
+        if (playlists.isEmpty() && loaded) {
+            item(key = "empty") { MetroEmptyNote(stringResource(R.string.playlists_section_empty)) }
+        }
+        items(playlists, key = { it.id }) { playlist ->
+            ListRow(
+                primary = playlist.name,
+                secondary = secondaryOf(playlist, library),
+                onClick = { onNavigate(Screen.PlaylistDetail(playlist.id)) }
+            )
+        }
+        item(key = "manage") {
+            ListRow(
+                primary = stringResource(R.string.playlists_manage),
+                secondary = stringResource(R.string.playlists_manage_hint),
+                onClick = { onNavigate(Screen.Playlists) }
+            )
         }
         // The panorama's sections run to the bottom edge of the screen, so every list inside one
         // ends with the gesture bar's worth of room — the framework's own lists do this themselves.
@@ -556,8 +576,9 @@ private val SectionEndGap = 20.dp
 @Composable
 private fun SettingsSection(modifier: Modifier, onNavigate: (Screen) -> Unit) {
     LazyColumn(modifier) {
-        items(SettingsPage.entries, key = { it.name }) { page ->
-            SettingsIndexRow(page, onNavigate)
+        SettingsPage.entries.forEach { page ->
+            item(key = page.name) { SettingsIndexRow(page, onNavigate) }
+            if (page == SettingsPage.Hidden) item(key = "rescan") { RescanRow() }
         }
         item { MetroBottomInset(extra = SectionEndGap) }
     }

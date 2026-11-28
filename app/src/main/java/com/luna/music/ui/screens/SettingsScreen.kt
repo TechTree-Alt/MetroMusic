@@ -10,6 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.music.core.LocalServices
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -46,6 +49,7 @@ fun SettingsScreen(onNavigate: (Screen) -> Unit) {
                     secondary = subtitleOf(page)?.let { stringResource(it) },
                     onClick = { onNavigate(Screen.SettingsDetail(page)) }
                 )
+                if (page == SettingsPage.Hidden) RescanRow()
             }
 
             Spacer(Modifier.height(28.dp))
@@ -58,6 +62,22 @@ fun SettingsScreen(onNavigate: (Screen) -> Unit) {
             )
         }
     }
+}
+
+/**
+ * Looks for new music. Not a page but an action, and it sits in the settings index under "hidden" —
+ * on this page and in the panorama's settings section alike — rather than in a section of the
+ * panorama of its own. While a scan is running the row says so.
+ */
+@Composable
+internal fun RescanRow() {
+    val services = LocalServices.current
+    val scanning by services.library.scanning.collectAsStateWithLifecycle()
+    ListRow(
+        primary = stringResource(if (scanning) R.string.library_scanning else R.string.row_rescan),
+        secondary = stringResource(R.string.row_rescan_hint),
+        onClick = { services.library.rescan() }
+    )
 }
 
 /**
