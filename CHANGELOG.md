@@ -11,6 +11,8 @@
   "hidden".
 - **No settings section on the home screen.** Settings are in the app bar's "…" menu, so the
   panorama no longer repeats them as a section of its own.
+- **Korean speaks formally.** Every Korean message and explanation is in the formal 습니다/십시오
+  style instead of 해요체.
 - **The volume banner counts to 100.** It used to show Android's raw volume step, which runs to 15 on
   most phones and to 25, 30 or more on others, so the number meant little. It is a percentage now.
 
