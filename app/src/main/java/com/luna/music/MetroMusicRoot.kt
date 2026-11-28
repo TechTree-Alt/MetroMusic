@@ -95,6 +95,12 @@ import com.luna.music.ui.screens.SearchScreen
 import com.luna.music.ui.screens.SettingsDetailScreen
 import com.luna.music.ui.screens.SettingsScreen
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import com.luna.music.ui.components.LaunchReveal
+import com.luna.music.ui.components.LocalLaunchReveal
+import com.luna.music.ui.components.RevealDeadlineMillis
 
 /**
  * The app's shell: a back stack, the turnstile between destinations, the mini player pinned
@@ -184,8 +190,36 @@ fun MetroMusicRoot(
     val appBarPx = with(density) { HomeAppBarRestingHeight.roundToPx() }
     var appBarOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(onHome) { if (!onHome) appBarOpen = false }
+    // The home screen's first appearance after a launch is held until it can come in whole — the
+    // library loaded and the covers on screen decoded, or two seconds, whichever is first — and then
+    // turns in like a Windows Phone page arriving. See LaunchReveal for the documents it follows.
+    // Not when the launch is to somewhere else (a tile's target, a file to play): that screen shows
+    // as it always did. Saved, so turning the phone does not play the entrance again.
+    var launchRevealed by rememberSaveable {
+        mutableStateOf(initialScreen != Screen.Collection || openPlayerAtStart)
+    }
+    val launchReveal = remember { LaunchReveal(open = launchRevealed) }
+    LaunchedEffect(launchReveal) {
+        if (launchReveal.open) return@LaunchedEffect
+        withTimeoutOrNull(RevealDeadlineMillis) {
+            services.library.loaded.first { it }
+            // The library everyone sees is derived from the scan a moment after `loaded` is set, so
+            // give it that moment; an empty library never arrives, and must not wait the whole cap.
+            withTimeoutOrNull(LibraryCatchUpMillis) {
+                services.library.library.first { it.tracks.isNotEmpty() }
+            }
+            // Two frames: one for the sections to compose with the library, one for the covers they
+            // ask for to register as waiting.
+            withFrameNanos { }
+            withFrameNanos { }
+            snapshotFlow { launchReveal.waiting }.first { it == 0 }
+        }
+        launchReveal.open = true
+        launchRevealed = true
+    }
     val appBarShown by animateFloatAsState(
-        targetValue = if (onHome) 1f else 0f,
+        // And it rises with the home screen's entrance, not before it.
+        targetValue = if (onHome && launchReveal.open) 1f else 0f,
         animationSpec = tween(MetroBarRiseMillis),
         label = "app bar"
     )
@@ -315,6 +349,7 @@ fun MetroMusicRoot(
     val appBarDismissal = remember { AppBarDismissal() }
     CompositionLocalProvider(
         LocalBackdropPan provides backdropPan,
+        LocalLaunchReveal provides launchReveal,
         LocalAppBarDismissal provides appBarDismissal
     ) {
     MetroBackdrop(backdrop = { AppBackdrop() }) {
@@ -385,7 +420,8 @@ fun MetroMusicRoot(
             // it is the *bar's* background and not something the strip draws inside itself. Without
             // it the player's full-bleed artwork ends its drop by turning into a black rectangle.
             MetroBottomBar(
-                visible = playerState.hasTrack,
+                // Held, like the app bar, until the home screen's first appearance (LaunchReveal).
+                visible = playerState.hasTrack && launchReveal.open,
                 // Solid, in the theme's background: white in the light theme, black in the dark one,
                 // and the user's own colour when one is chosen in Settings → theme. It used to show the
                 // top band of the playing cover, to match the player rising out of it; the player's
@@ -617,3 +653,10 @@ private const val QueuedHintMillis = 1600
 
 /** Longer than a receipt: this one is bad news and is worth reading. */
 private const val ProblemHintMillis = 3000
+
+/**
+ * How long the launch reveal waits, once the scan has finished, for the library to come through to the
+ * screen. It is derived from the scan in the background and normally arrives within a frame or two;
+ * a library with nothing in it never arrives, and this is what stops that case waiting the full cap.
+ */
+private const val LibraryCatchUpMillis = 300L

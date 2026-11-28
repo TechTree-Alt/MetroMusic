@@ -164,6 +164,9 @@ fun rememberAlbumArtState(albumId: Long, representativeTrackId: Long, size: Dp):
             settled = true
         )
     }
+    // A cover still on its way keeps the home screen's first appearance waiting, so the screen does
+    // not come in as blocks of colour that pictures then replace one by one (see LaunchReveal).
+    HoldLaunchWhile(busy = !state.settled && state.bitmap == null)
     return state
 }
 

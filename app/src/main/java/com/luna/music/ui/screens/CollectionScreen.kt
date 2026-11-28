@@ -21,6 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import com.luna.music.ui.components.LocalHomeBarSpace
+import com.luna.music.ui.components.LocalLaunchReveal
+import com.luna.music.ui.components.launchTurnstile
+import com.metrocompose.MetroProgressDots
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.graphics.Color
@@ -160,11 +164,16 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
     // happens before any section reports where it is, and nothing needs to recompose when it changes.
     val page = remember { PageCoordinates() }
 
+    // The whole page — title, section names and sections together — is held back on a launch until it
+    // can appear whole, then turns in as one page (see LaunchReveal). Outside the size and placement
+    // readers, so the panorama is measured and its covers load while it is still invisible.
+    val launchReveal = LocalLaunchReveal.current
     Box(
         Modifier
             .fillMaxSize()
             .onSizeChanged { widthPx = it.width }
             .onPlaced { page.coordinates = it }
+            .launchTurnstile(launchReveal)
     ) {
         Column(Modifier.fillMaxSize()) {
           CompositionLocalProvider(
@@ -245,7 +254,14 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                                     sectionRestPx = position.y
                                 }
                             }
-                        when (section) {
+                        // Before the first scan has answered, the library is empty only because nobody
+                        // has looked yet: a list section shows nothing rather than "no albums", which
+                        // would be untrue for the moment it is on screen. Normally never seen at all —
+                        // the page is still held then — but a scan longer than the reveal's cap is.
+                        val unscanned = !loaded && library.tracks.isEmpty()
+                        if (unscanned && section in Searchable + LibrarySection.Genres) {
+                            Box(modifier)
+                        } else when (section) {
                             LibrarySection.Artists -> ArtistsSection(
                                 library = library,
                                 modifier = modifier,
@@ -323,6 +339,20 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                 else (sectionRestPx - sectionTopPx).coerceAtLeast(0f)
             }
         )
+        // The scan outlasted the launch reveal's cap: the page is here, and the phone's progress
+        // indicator — the row of dots along the top — says the library is still on its way, as the
+        // Windows Phone 8 documentation asks of any operation that takes time.
+        if (!loaded && launchReveal?.open != false) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 4.dp)
+            ) {
+                MetroProgressDots()
+            }
+        }
         TrackActionsHost(actions)
         PlaylistPickerHost(picker)
     }
