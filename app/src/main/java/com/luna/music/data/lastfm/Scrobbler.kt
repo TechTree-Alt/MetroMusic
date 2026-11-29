@@ -358,8 +358,6 @@ class Scrobbler(
         }
     }
 
-    fun clearQueue() = queue.update { ScrobbleQueue() }
-
     private companion object {
         const val Tag = "Scrobbler"
 

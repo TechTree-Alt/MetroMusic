@@ -22,11 +22,8 @@ object Glyphs {
      * character — U+1F502 would be the literal icon but arrives from the color emoji font.
      */
     const val RepeatOne = "↻¹"
-    const val Heart = "♥︎"
-    const val Note = "♪"
 
     const val Add = "+"
-    const val Grip = "≡"
 
     /** Ticking every row of a list, and clearing the lot. */
     const val SelectAll = "✓"

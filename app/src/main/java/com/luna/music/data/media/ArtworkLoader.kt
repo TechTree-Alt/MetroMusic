@@ -1,5 +1,6 @@
 package com.luna.music.data.media
 
+import androidx.annotation.RequiresApi
 import android.content.ContentUris
 import android.content.Context
 import android.graphics.Bitmap
@@ -218,6 +219,7 @@ class ArtworkLoader(private val context: Context) {
      * The supported path on API 29+: MediaStore returns an already-downscaled thumbnail, so
      * the full-size image never reaches our heap.
      */
+    @RequiresApi(Build.VERSION_CODES.Q)
     private fun decodeViaThumbnail(trackId: Long, size: Int): Bitmap? = try {
         val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, trackId)
         resolver.loadThumbnail(uri, Size(size, size), null)

@@ -37,7 +37,6 @@ import com.luna.music.ui.components.dismissesOpenAppBar
 import com.metrocompose.MetroBarRiseMillis
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
@@ -142,13 +141,8 @@ fun MetroMusicRoot(
     var windowHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    // The same height, in the form the strip's backdrop wants it: it draws the top band of exactly
-    // what the page draws, so it needs a number on the very first frame too, before the box above
-    // has been measured. The configuration's idea of the window is short by the system bars and is
-    // close enough for one frame of one band.
-    val backdropHeight =
-        if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() }
-        else LocalConfiguration.current.screenHeightDp.dp
+    val windowHeight =
+        if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified
 
     // The playing cover, decoded once and held *here* so it outlives the player: the page is removed
     // from the composition while it rests in the strip, so a bitmap remembered inside it is rebuilt
@@ -157,13 +151,6 @@ fun MetroMusicRoot(
     // two decodes at two sharpnesses.
     val backdropArt = rememberPlayingBackdrop(playerState.albumId, playerState.trackId ?: -1L)
 
-    // The player's position between the strip and the whole screen, which a finger can hold anywhere.
-    // `playerOpen` stays the app's truth — a tap, Back, the widget all set it and the page follows —
-    // and a drag reports back through `onOpenChange`, so the two never disagree about what is open.
-    // The strip stays at the very bottom on every screen, and the player rises out of its top edge.
-    // The home screen's application bar is part of the home page itself (see HomeAppBar), so the page
-    // area — which ends where the strip begins — has it directly above the strip.
-    val onHome = nav.current == Screen.Collection
     // The home screen's first appearance after a launch is held until it can come in whole — the
     // library loaded, the last queue back on the strip, and the covers on screen decoded, or two
     // seconds, whichever is first — and then turns in like a Windows Phone page arriving. See
@@ -224,10 +211,13 @@ fun MetroMusicRoot(
 
     val backdropPan = remember { BackdropPan() }
 
+    // The player's position between the strip and the whole screen, which a finger can hold anywhere.
+    // `playerOpen` stays the app's truth — a tap, Back, the widget all set it and the page follows —
+    // and a drag reports back through `onOpenChange`, so the two never disagree about what is open.
     val rising = rememberMetroRisingPage(
         open = playerOpen,
         fromHeight = MiniPlayerHeight,
-        windowHeight = if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified,
+        windowHeight = windowHeight,
         onOpenChange = { playerOpen = it }
     )
 
@@ -242,7 +232,7 @@ fun MetroMusicRoot(
     val queueRising = rememberMetroRisingPage(
         open = queueOpen,
         fromHeight = 0.dp,
-        windowHeight = if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified,
+        windowHeight = windowHeight,
         onOpenChange = { queueOpen = it }
     )
 

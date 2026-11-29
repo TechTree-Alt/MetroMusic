@@ -48,10 +48,6 @@ class GenreStore(context: Context, scope: CoroutineScope) {
         }
     }
 
-    fun unmerge(from: String) = store.update {
-        GenreMerges(it.aliases - normalizeGenre(from))
-    }
-
     fun clear() = store.update { GenreMerges() }
 
     suspend fun flush() = store.flush()

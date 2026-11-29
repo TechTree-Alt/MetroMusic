@@ -432,25 +432,23 @@ fun NowPlayingScreen(
         // through the cross-fade. On screen that is the backdrop changing as you drag.
         if (backdrop != null) {
             MetroCrossfade(target = backdrop, modifier = Modifier.fillMaxSize()) { artwork ->
-                if (artwork != null) {
-                    Image(
-                        bitmap = artwork.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        // The whole page — see the note on [BackdropAlpha] for what this was
-                        // instead for a while and why it came back. `Crop` on a square in a tall box
-                        // shows the cover's full *height* with its sides cut off, so the picture is
-                        // a picture rather than a band with flat colour under it. The strip is
-                        // handed this page's height and draws the same thing, which is the one
-                        // property here that is not allowed to slip.
-                        //
-                        // No sideways parallax: the drag would expose an edge, and the vertical
-                        // parallax went earlier, when the page itself started doing the whole travel.
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = BackdropAlpha }
-                    )
-                }
+                Image(
+                    bitmap = artwork.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    // The whole page — see the note on [BackdropAlpha] for what this was
+                    // instead for a while and why it came back. `Crop` on a square in a tall box
+                    // shows the cover's full *height* with its sides cut off, so the picture is
+                    // a picture rather than a band with flat colour under it. The strip is
+                    // handed this page's height and draws the same thing, which is the one
+                    // property here that is not allowed to slip.
+                    //
+                    // No sideways parallax: the drag would expose an edge, and the vertical
+                    // parallax went earlier, when the page itself started doing the whole travel.
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = BackdropAlpha }
+                )
             }
             Box(
                 Modifier

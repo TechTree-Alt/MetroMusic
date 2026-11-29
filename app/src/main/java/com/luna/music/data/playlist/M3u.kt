@@ -50,7 +50,7 @@ object M3u {
 
         // The BOM is dropped rather than carried into the first line: a `#EXTM3U` behind one is not
         // recognised as a directive, and a *path* behind one matches no file on any device.
-        for (raw in text.removePrefix("﻿").lineSequence()) {
+        for (raw in text.removePrefix("\uFEFF").lineSequence()) {
             val line = raw.trim()
             if (line.isEmpty()) continue
             if (line.startsWith("#")) {

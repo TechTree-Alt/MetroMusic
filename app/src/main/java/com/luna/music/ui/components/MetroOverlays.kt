@@ -46,7 +46,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalDensity
@@ -120,22 +122,20 @@ fun MetroContextMenu(
     val density = LocalDensity.current
     val sheet = metroWell().copy(alpha = sheetAlpha)
 
-    var anchorOnScreen by remember { mutableStateOf(Offset.Zero) }
-    var anchorSizePx by remember { mutableStateOf(IntSize.Zero) }
+    // Where the anchor is, kept as its coordinates rather than as a position in state. The
+    // framework's version wrote the anchor's on-screen offset into a state object on every
+    // placement — every frame of every visible row while a list scrolls — for a value nobody reads
+    // until a menu opens. The coordinates are asked for their position at that moment instead.
+    val anchor = remember { AnchorHolder() }
     var popupOnScreen by remember { mutableStateOf(Offset.Zero) }
-    var pressXPx by remember { mutableStateOf<Float?>(null) }
 
     Box(
         modifier
-            .onGloballyPositioned {
-                val onScreen = it.positionOnScreen()
-                if (onScreen.isSpecified) anchorOnScreen = onScreen
-                anchorSizePx = it.size
-            }
+            .onPlaced { anchor.coordinates = it }
             // Observes only: the row's own click and long-click still see the down event.
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    pressXPx = awaitFirstDown(requireUnconsumed = false).position.x
+                    anchor.pressX = awaitFirstDown(requireUnconsumed = false).position.x
                 }
             }
     ) {
@@ -175,6 +175,10 @@ fun MetroContextMenu(
                     if (onScreen.isSpecified) popupOnScreen = onScreen
                 }
             ) {
+                val coordinates = anchor.coordinates?.takeIf { it.isAttached }
+                val anchorOnScreen = coordinates?.positionOnScreen()
+                    ?.takeIf { it.isSpecified } ?: Offset.Zero
+                val anchorSizePx = coordinates?.size ?: IntSize.Zero
                 val anchorTop = with(density) { (anchorOnScreen.y - popupOnScreen.y).toDp() }
                 val anchorLeft = with(density) { (anchorOnScreen.x - popupOnScreen.x).toDp() }
                 val anchorWidth = with(density) { anchorSizePx.width.toDp() }
@@ -186,7 +190,7 @@ fun MetroContextMenu(
                 val sheetTop = if (downward) anchorBottom else (anchorTop - sheetHeight)
                 val stripTop = if (downward) anchorBottom - StripThickness else anchorTop
 
-                val pressX = with(density) { (pressXPx ?: (anchorSizePx.width / 2f)).toDp() }
+                val pressX = with(density) { (anchor.pressX ?: (anchorSizePx.width / 2f)).toDp() }
                 val origin = anchorLeft + pressX
                 val stripLeft = origin + (anchorLeft - origin) * spread.value
                 val stripRight = origin + (anchorLeft + anchorWidth - origin) * spread.value
@@ -248,6 +252,15 @@ fun MetroContextMenu(
             }
         }
     }
+}
+
+/**
+ * What [MetroContextMenu] knows about its anchor. Plain fields, not state: both are written far more
+ * often than they are read, and only read while composing an open menu.
+ */
+private class AnchorHolder {
+    var coordinates: LayoutCoordinates? = null
+    var pressX: Float? = null
 }
 
 /**

@@ -69,10 +69,6 @@ class StatsStore(context: Context, scope: CoroutineScope) {
         )
     }
 
-    fun clearHistory() = store.update {
-        it.copy(recentTrackIds = emptyList(), recentAlbumIds = emptyList(), playCounts = emptyMap())
-    }
-
     /**
      * Rewrites history rows recorded under one album id scheme into another — the scan calls it with
      * MediaStore's ids mapped to the tag-derived ones (see `albumIdOf`), so the history section is

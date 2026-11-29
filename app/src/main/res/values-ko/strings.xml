@@ -28,7 +28,6 @@
     <string name="action_previous">이전</string>
     <string name="action_next">다음</string>
     <string name="action_play_next">다음에 재생</string>
-    <string name="action_artist">아티스트</string>
     <string name="action_delete">삭제</string>
     <string name="action_rename">이름 바꾸기</string>
     <string name="action_new">새로 만들기</string>
@@ -39,7 +38,6 @@
 
     <!-- ==== home panorama ==== -->
     <string name="home_title">metromusic</string>
-    <string name="collection_title">컬렉션</string>
     <string name="section_artists">아티스트</string>
     <string name="section_albums">앨범</string>
     <string name="section_songs">노래</string>
@@ -225,9 +223,6 @@
     <string name="lastfm_signed_in_as">%1$s(으)로 로그인됨</string>
     <string name="lastfm_login">로그인</string>
     <string name="lastfm_logout">로그아웃</string>
-    <string name="lastfm_needs_key">먼저 api 키가 필요합니다</string>
-    <string name="lastfm_tap_sign_out">탭해서 로그아웃</string>
-    <string name="lastfm_tap_sign_in">탭해서 로그인</string>
     <string name="lastfm_queue_hint">이 폰에 저장해 두고 인터넷이 될 때 보냅니다 — 탭해서 지금
         시도</string>
     <string name="lastfm_api_key">api 키</string>
@@ -324,7 +319,6 @@
     <string name="queue_title">대기열</string>
     <string name="queue_remove">제거</string>
     <string name="queue_empty">대기열이 비어 있습니다</string>
-    <string name="queue_open">대기열 보기</string>
     <string name="queue_save">재생목록으로 저장</string>
 
     <!-- ==== track menu ==== -->

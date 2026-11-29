@@ -2,6 +2,7 @@ package com.luna.music.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -107,9 +108,14 @@ fun TrackRowWithActions(
     onExtraAction: (Int) -> Unit = {}
 ) {
     val services = LocalServices.current
-    val stats by services.stats.stats.collectAsStateWithLifecycle()
-    val lyricsKnown by services.lyrics.verdicts.collectAsStateWithLifecycle()
-    val isFavorite = track.id in stats.favorites
+    // The row reads one bit out of each of these, so it subscribes to that bit. Read whole, every
+    // play — which bumps a play count in the stats — and every background lyrics probe recomposed
+    // every song row on screen; derived, a row recomposes only when *its* answer changes.
+    val stats = services.stats.stats.collectAsStateWithLifecycle()
+    val lyricsKnown = services.lyrics.verdicts.collectAsStateWithLifecycle()
+    val isFavorite by remember(track.id) {
+        derivedStateOf { track.id in stats.value.favorites }
+    }
     val openPlayer = LocalOpenPlayer.current
     val openLyrics = LocalOpenLyrics.current
     val openTrackEdit = LocalOpenTrackEdit.current
@@ -129,13 +135,15 @@ fun TrackRowWithActions(
     )
 
     // Missing is the only "no": a song nobody has looked up yet stays tappable, and looking it up is
-    // what the page then does. Reading `lyricsKnown` here is what re-enables the entry when a
+    // what the page then does. Deriving from `lyricsKnown` is what re-enables the entry when a
     // background probe lands while the list is on screen.
     //
     // The online lookup being switched off is deliberately *not* a no any more. Words can come out of
     // a `.lrc` on the device, which owes nothing to Genius or to a network, so greying the entry out
     // with that switch would hide the files the user put there themselves.
-    val lyricsMissing = services.lyrics.statusIn(lyricsKnown, track) == LyricsStatus.Missing
+    val lyricsMissing by remember(track) {
+        derivedStateOf { services.lyrics.statusIn(lyricsKnown.value, track) == LyricsStatus.Missing }
+    }
     val disabled = buildSet {
         if (lyricsMissing) add(LyricsIndex)
     }

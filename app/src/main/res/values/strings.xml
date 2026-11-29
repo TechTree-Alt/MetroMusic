@@ -42,7 +42,6 @@
     <string name="action_previous">previous</string>
     <string name="action_next">next</string>
     <string name="action_play_next">play next</string>
-    <string name="action_artist">artist</string>
     <string name="action_delete">delete</string>
     <string name="action_rename">rename</string>
     <string name="action_new">new</string>
@@ -54,7 +53,6 @@
     <!-- ==== home panorama ==== -->
     <!-- The big title across the top of the home panorama. -->
     <string name="home_title">metromusic</string>
-    <string name="collection_title">collection</string>
     <string name="section_artists">artists</string>
     <string name="section_albums">albums</string>
     <string name="section_songs">songs</string>
@@ -253,9 +251,6 @@
     <string name="lastfm_signed_in_as">signed in as %1$s</string>
     <string name="lastfm_login">log in</string>
     <string name="lastfm_logout">log out</string>
-    <string name="lastfm_needs_key">needs an api key first</string>
-    <string name="lastfm_tap_sign_out">tap to sign out</string>
-    <string name="lastfm_tap_sign_in">tap to sign in</string>
     <string name="lastfm_queue_hint">saved on this phone, sent when there is internet — tap to try
         now</string>
     <string name="lastfm_api_key">api key</string>
@@ -362,7 +357,6 @@
     <!-- The word revealed behind a queue row as it is swiped aside. -->
     <string name="queue_remove">remove</string>
     <string name="queue_empty">Nothing is queued</string>
-    <string name="queue_open">show the queue</string>
     <!-- Keeps the queue, in the order it is on screen, as a playlist. -->
     <string name="queue_save">save as playlist</string>
 

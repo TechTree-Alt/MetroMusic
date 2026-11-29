@@ -631,9 +631,6 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
     fun setArtistAlbumOrder(order: ArtistAlbumOrder) =
         store.update { it.copy(artistAlbumOrderName = order.name) }
 
-    fun setSectionOrder(order: List<LibrarySection>) =
-        store.update { it.copy(sectionOrder = order.map(LibrarySection::name)) }
-
     /**
      * Shows or hides one section. The last section showing cannot be hidden: a panorama with no
      * sections is not a home screen.
