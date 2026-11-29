@@ -27,6 +27,9 @@
   exactly like the app bar on every other page, instead of a separate layer the shell drew over the
   screen and opened, lifted and faded from outside. It opens and closes like the others and turns
   with the page.
+- **Seeking no longer flickers.** Letting go of the player's seek bar used to draw it back at the old
+  spot for a moment before it jumped to where the finger was. It now stays where it was let go and
+  carries on playing from there.
 - **The volume banner counts to 100.** It used to show Android's raw volume step, which runs to 15 on
   most phones and to 25, 30 or more on others, so the number meant little. It is a percentage now.
 

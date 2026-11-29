@@ -69,6 +69,9 @@ import com.metrocompose.MetroPageSwipeState
 import com.metrocompose.MetroRisingPageState
 import com.metrocompose.MetroSwap
 import com.metrocompose.MetroSlider
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.runtime.snapshotFlow
 import com.metrocompose.MetroTheme
 import com.metrocompose.TransportButton
 import com.metrocompose.metroRiseDrag
@@ -99,6 +102,16 @@ private val ChromeHeight = 468.dp
 
 /** How often the position is asked for when the square is showing a cover rather than words. */
 private const val SliderTickMs = 500L
+
+/**
+ * How near the target a position sample has to be to count as the seek having landed: a little before
+ * it (rounding), and up to a couple of sample intervals after it, since playback carries on from there.
+ */
+private const val SeekEarlyMs = 250L
+private const val SeekLateMs = 1_500L
+
+/** The longest the bar holds the let-go spot waiting for playback to report it. */
+private const val SeekSettleTimeoutMs = 2_000L
 
 /**
  * What the title keeps between itself and the transport once the words have taken the slack.
@@ -285,13 +298,28 @@ fun NowPlayingScreen(
 
     // While the thumb is held, show where it is rather than where playback is.
     var scrubbing by remember { mutableStateOf<Float?>(null) }
+    // And once it is let go, keep showing where it was let go until playback reports being there.
+    // The position is only sampled every so often (see positionFlow), so the last sample when the
+    // finger lifts is from *before* the seek: going straight back to it drew the bar at the old spot
+    // for a moment and then jumped it to the new one — a flicker back and forth on every scrub.
+    var seekTarget by remember(trackId) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(seekTarget) {
+        val target = seekTarget ?: return@LaunchedEffect
+        // A sample at or just past the target is the seek having happened; a stale sample from before
+        // it is anywhere else. Bounded, so a seek that never reports cannot hold the bar for good.
+        withTimeoutOrNull(SeekSettleTimeoutMs) {
+            snapshotFlow { position }.first { it in (target - SeekEarlyMs)..(target + SeekLateMs) }
+        }
+        seekTarget = null
+    }
+    val heldMs = scrubbing?.let { (state.durationMs * it).toLong() } ?: seekTarget
     val playedFraction = when {
         scrubbing != null -> scrubbing!!
-        state.durationMs > 0 -> (position.toFloat() / state.durationMs).coerceIn(0f, 1f)
-        else -> 0f
+        state.durationMs <= 0 -> 0f
+        heldMs != null -> (heldMs.toFloat() / state.durationMs).coerceIn(0f, 1f)
+        else -> (position.toFloat() / state.durationMs).coerceIn(0f, 1f)
     }
-    val shownPosition =
-        if (scrubbing != null) (state.durationMs * playedFraction).toLong() else position
+    val shownPosition = heldMs ?: position
 
     BoxWithConstraints(
         Modifier
@@ -686,7 +714,10 @@ fun NowPlayingScreen(
                     value = playedFraction,
                     onValueChange = { scrubbing = it },
                     onValueChangeFinished = {
-                        scrubbing?.let { services.player.seekToFraction(it) }
+                        scrubbing?.let { fraction ->
+                            seekTarget = (state.durationMs * fraction.coerceIn(0f, 1f)).toLong()
+                            services.player.seekToFraction(fraction)
+                        }
                         scrubbing = null
                     },
                     trackHeight = 2.dp,
