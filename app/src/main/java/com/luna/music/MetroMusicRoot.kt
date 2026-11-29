@@ -1,5 +1,7 @@
 package com.luna.music
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -252,6 +254,19 @@ fun MetroMusicRoot(
     var returnToPlayerAt by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(nav.size) { if (nav.size < returnToPlayerAt) returnToPlayerAt = 0 }
     LaunchedEffect(playerOpen) { if (playerOpen) returnToPlayerAt = 0 }
+
+    // The player rises over the page, but the page stays composed underneath — so a text box that
+    // had the cursor (search, most of all, where tapping a song is the whole point) kept it, and the
+    // keyboard stayed up over the player. Opening the player is leaving the page, so the cursor and
+    // the keyboard go with it.
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(playerOpen) {
+        if (playerOpen) {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
+    }
 
     // An intent that reached an activity already on screen and asked for the player: a file opened
     // from a file manager, the home-screen tile. The activity counts them and the page still belongs

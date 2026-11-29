@@ -61,6 +61,7 @@ import com.luna.music.data.lyrics.lyricsFolderName
 import com.luna.music.data.store.ArtistAlbumOrder
 import com.luna.music.data.store.Hidden
 import com.luna.music.data.store.LyricsSource
+import com.luna.music.data.store.ResumeAlways
 import com.luna.music.ui.components.FeatherColumn
 import com.luna.music.ui.components.SettingRow
 import com.luna.music.ui.formatAlbumCount
@@ -825,10 +826,12 @@ private fun PlaybackSettings() {
         MetroSubheader(top = 0.dp, text = stringResource(R.string.playback_resume))
         ListRow(
             primary = stringResource(R.string.resume_position),
-            secondary = if (settings.resumePositionMinutes > 0) {
-                stringResource(R.string.resume_position_value, settings.resumePositionMinutes)
-            } else {
-                stringResource(R.string.resume_position_off)
+            secondary = when {
+                settings.resumePositionMinutes == ResumeAlways ->
+                    stringResource(R.string.resume_position_always)
+                settings.resumePositionMinutes > 0 ->
+                    stringResource(R.string.resume_position_value, settings.resumePositionMinutes)
+                else -> stringResource(R.string.resume_position_off)
             },
             onClick = { pickingResume = true }
         )
@@ -845,8 +848,11 @@ private fun PlaybackSettings() {
         visible = pickingResume,
         title = stringResource(R.string.resume_position),
         items = ResumeOptions.map { minutes ->
-            if (minutes > 0) stringResource(R.string.resume_position_value, minutes)
-            else stringResource(R.string.sleep_off)
+            when {
+                minutes == ResumeAlways -> stringResource(R.string.resume_position_always)
+                minutes > 0 -> stringResource(R.string.resume_position_value, minutes)
+                else -> stringResource(R.string.sleep_off)
+            }
         },
         onSelect = { index ->
             services.settings.setResumePositionMinutes(ResumeOptions[index])
@@ -1311,6 +1317,6 @@ private val SleepOptions = listOf(
 )
 
 /** Minutes a track must last before its position is kept; 0 is off. */
-private val ResumeOptions = listOf(0, 5, 10, 15, 20, 30, 45, 60)
+private val ResumeOptions = listOf(0, ResumeAlways, 5, 10, 15, 20, 30, 45, 60)
 
 private val MinLengthOptions = listOf(0, 10, 20, 30, 60, 90)
