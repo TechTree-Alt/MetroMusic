@@ -60,9 +60,11 @@ class PlaybackStateStore(context: Context, scope: CoroutineScope) {
         serializer = SavedQueue.serializer(),
         defaultValue = SavedQueue.Empty,
         scope = scope,
-        // Longer than the other stores': this one is rewritten on every player event, and a skip
-        // or a pause is not worth its own trip to disk.
-        debounceMs = 2_000
+        // Short enough that the position saved every [PlayerController.PositionSaveMs] reaches the
+        // disk with it well inside three seconds of the moment it describes — a killed app never
+        // comes back further behind than that — and still long enough that a burst of player
+        // events (a skip and its pause, a reorder) is one write rather than several.
+        debounceMs = 500
     )
 
     val saved: StateFlow<SavedQueue> = store.state
