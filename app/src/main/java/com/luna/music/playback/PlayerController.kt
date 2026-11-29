@@ -16,6 +16,7 @@ import androidx.media3.session.SessionToken
 import com.luna.music.data.model.Library
 import com.luna.music.data.model.Track
 import com.luna.music.data.store.PlaybackStateStore
+import com.luna.music.data.store.ResumeAlways
 import com.luna.music.data.store.SavedQueue
 import com.luna.music.data.store.SettingsStore
 import com.luna.music.data.store.StatsStore
@@ -235,7 +236,7 @@ class PlayerController(
         val startTrack = tracks[startIndex]
         val startPosition = saved.positionMs
             .takeIf { startTrack.id == currentId && keepsPosition(startTrack.durationMs) }
-            ?.coerceIn(0L, startTrack.durationMs)
+            ?.let { if (startTrack.durationMs > 0) it.coerceIn(0L, startTrack.durationMs) else it }
             ?: 0L
 
         command { player ->
@@ -299,6 +300,7 @@ class PlayerController(
      */
     private fun keepsPosition(durationMs: Long): Boolean {
         val minutes = settings.settings.value.resumePositionMinutes
+        if (minutes == ResumeAlways) return true
         return minutes > 0 && durationMs >= minutes * 60_000L
     }
 
@@ -922,7 +924,7 @@ class PlayerController(
         const val ExternalTrackId = -1L
 
         /** How often a long track's position is written down while it plays — see [updatePositionSaver]. */
-        const val PositionSaveMs = 10_000L
+        const val PositionSaveMs = 2_000L
 
         /** How long the sleep timer takes to fade playback out. */
         const val FadeMs = 5_000L

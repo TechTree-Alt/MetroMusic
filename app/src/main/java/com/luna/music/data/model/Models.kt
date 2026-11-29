@@ -183,7 +183,15 @@ data class Library(
                 album.artistNames.firstOrNull { artistIdOf(it) == id }
             }
 
-    fun tracksOfGenre(genre: String): List<Track> = tracks.filter { it.genre == genre }
+    /**
+     * Built on first use rather than per scan: most libraries never open a genre, while the genres
+     * section asks for every one of them at once, which as a filter per row was a pass over the
+     * whole library for each genre on screen. Not a constructor property, so it stays out of
+     * `equals` and `copy` — a rebuilt library gets an index of its own.
+     */
+    private val tracksByGenre: Map<String?, List<Track>> by lazy { tracks.groupBy { it.genre } }
+
+    fun tracksOfGenre(genre: String): List<Track> = tracksByGenre[genre].orEmpty()
 
     /** Resolves stored ids to tracks, silently dropping any that no longer exist. */
     fun resolve(ids: List<Long>): List<Track> = ids.mapNotNull { tracksById[it] }

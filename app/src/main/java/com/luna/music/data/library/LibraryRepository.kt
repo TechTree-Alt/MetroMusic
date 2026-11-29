@@ -289,21 +289,6 @@ class LibraryRepository(
         }
     }
 
-    fun dispose() {
-        if (!started) return
-        context.contentResolver.unregisterContentObserver(observer)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            runCatching {
-                context.getSystemService(StorageManager::class.java).unregisterStorageVolumeCallback(
-                    volumeCallback as StorageManager.StorageVolumeCallback
-                )
-            }
-        } else {
-            runCatching { context.unregisterReceiver(mountReceiver) }
-        }
-        started = false
-    }
-
     private companion object {
         const val Tag = "LibraryRepository"
 

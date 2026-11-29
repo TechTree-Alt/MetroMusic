@@ -158,9 +158,6 @@ class LyricsRepository(
 
     // ---- the lyrics folder ----
 
-    /** The chosen folder's own name, for the settings row. */
-    fun lyricsFolderLabel(): String? = files.folderLabel()
-
     /**
      * Remembers the folder the system picker just returned, or forgets it when handed null.
      *

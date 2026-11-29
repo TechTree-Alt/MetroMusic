@@ -26,10 +26,12 @@ data class Tags(
      * Kept apart from [artist] on purpose. Writing one value into both used to turn every track of a
      * compilation into a track *by* "Various Artists" the moment the album artist was set.
      */
-    val albumArtist: String? = null
+    val albumArtist: String? = null,
+    /** The track number, as typed — only ever set for one file at a time. */
+    val track: String? = null
 ) {
     val isEmpty: Boolean
-        get() = listOf(title, artist, album, year, genre, albumArtist).all { it == null }
+        get() = listOf(title, artist, album, year, genre, albumArtist, track).all { it == null }
 }
 
 /**
@@ -126,6 +128,7 @@ class MetadataWriter(private val context: Context) {
             tags.album?.let { tag.put(FieldKey.ALBUM, it) }
             tags.year?.let { tag.put(FieldKey.YEAR, it) }
             tags.genre?.let { tag.put(FieldKey.GENRE, it) }
+            tags.track?.let { tag.put(FieldKey.TRACK, it) }
             audio.commit()
 
             // "rwt" truncates, which matters: the tagged file is a different length, and writing a

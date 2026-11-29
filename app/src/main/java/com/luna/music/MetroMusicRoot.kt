@@ -1,5 +1,7 @@
 package com.luna.music
 
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,7 +37,6 @@ import com.luna.music.ui.components.dismissesOpenAppBar
 import com.metrocompose.MetroBarRiseMillis
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,7 @@ import com.luna.music.core.LocalServices
 import com.luna.music.data.playlist.PlaylistProblem
 import com.luna.music.ui.components.AppBackdrop
 import com.luna.music.ui.components.LocalOpenLyrics
+import com.luna.music.ui.components.LocalOpenTrackEdit
 import com.luna.music.ui.components.LocalOpenPlayer
 import com.luna.music.ui.components.MiniPlayer
 import com.luna.music.ui.components.MiniPlayerHeight
@@ -73,6 +75,7 @@ import com.luna.music.playback.QueueNotice
 import com.luna.music.ui.screens.AddToPlaylistScreen
 import com.luna.music.ui.screens.AlbumDetailScreen
 import com.luna.music.ui.screens.AlbumEditScreen
+import com.luna.music.ui.screens.TrackEditScreen
 import com.luna.music.ui.screens.ArtistDetailScreen
 import com.luna.music.ui.screens.CollectionScreen
 import com.luna.music.ui.screens.GenreDetailScreen
@@ -138,13 +141,8 @@ fun MetroMusicRoot(
     var windowHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
 
-    // The same height, in the form the strip's backdrop wants it: it draws the top band of exactly
-    // what the page draws, so it needs a number on the very first frame too, before the box above
-    // has been measured. The configuration's idea of the window is short by the system bars and is
-    // close enough for one frame of one band.
-    val backdropHeight =
-        if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() }
-        else LocalConfiguration.current.screenHeightDp.dp
+    val windowHeight =
+        if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified
 
     // The playing cover, decoded once and held *here* so it outlives the player: the page is removed
     // from the composition while it rests in the strip, so a bitmap remembered inside it is rebuilt
@@ -153,13 +151,6 @@ fun MetroMusicRoot(
     // two decodes at two sharpnesses.
     val backdropArt = rememberPlayingBackdrop(playerState.albumId, playerState.trackId ?: -1L)
 
-    // The player's position between the strip and the whole screen, which a finger can hold anywhere.
-    // `playerOpen` stays the app's truth — a tap, Back, the widget all set it and the page follows —
-    // and a drag reports back through `onOpenChange`, so the two never disagree about what is open.
-    // The strip stays at the very bottom on every screen, and the player rises out of its top edge.
-    // The home screen's application bar is part of the home page itself (see HomeAppBar), so the page
-    // area — which ends where the strip begins — has it directly above the strip.
-    val onHome = nav.current == Screen.Collection
     // The home screen's first appearance after a launch is held until it can come in whole — the
     // library loaded, the last queue back on the strip, and the covers on screen decoded, or two
     // seconds, whichever is first — and then turns in like a Windows Phone page arriving. See
@@ -220,10 +211,13 @@ fun MetroMusicRoot(
 
     val backdropPan = remember { BackdropPan() }
 
+    // The player's position between the strip and the whole screen, which a finger can hold anywhere.
+    // `playerOpen` stays the app's truth — a tap, Back, the widget all set it and the page follows —
+    // and a drag reports back through `onOpenChange`, so the two never disagree about what is open.
     val rising = rememberMetroRisingPage(
         open = playerOpen,
         fromHeight = MiniPlayerHeight,
-        windowHeight = if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified,
+        windowHeight = windowHeight,
         onOpenChange = { playerOpen = it }
     )
 
@@ -238,7 +232,7 @@ fun MetroMusicRoot(
     val queueRising = rememberMetroRisingPage(
         open = queueOpen,
         fromHeight = 0.dp,
-        windowHeight = if (windowHeightPx > 0) with(density) { windowHeightPx.toDp() } else Dp.Unspecified,
+        windowHeight = windowHeight,
         onOpenChange = { queueOpen = it }
     )
 
@@ -250,6 +244,19 @@ fun MetroMusicRoot(
     var returnToPlayerAt by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(nav.size) { if (nav.size < returnToPlayerAt) returnToPlayerAt = 0 }
     LaunchedEffect(playerOpen) { if (playerOpen) returnToPlayerAt = 0 }
+
+    // The player rises over the page, but the page stays composed underneath — so a text box that
+    // had the cursor (search, most of all, where tapping a song is the whole point) kept it, and the
+    // keyboard stayed up over the player. Opening the player is leaving the page, so the cursor and
+    // the keyboard go with it.
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(playerOpen) {
+        if (playerOpen) {
+            keyboard?.hide()
+            focusManager.clearFocus(force = true)
+        }
+    }
 
     // An intent that reached an activity already on screen and asked for the player: a file opened
     // from a file manager, the home-screen tile. The activity counts them and the page still belongs
@@ -347,7 +354,8 @@ fun MetroMusicRoot(
         Column(Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalOpenPlayer provides { playerOpen = true },
-                LocalOpenLyrics provides { trackId -> nav.push(Screen.Lyrics(trackId)) }
+                LocalOpenLyrics provides { trackId -> nav.push(Screen.Lyrics(trackId)) },
+                LocalOpenTrackEdit provides { trackId -> nav.push(Screen.TrackEdit(trackId)) }
             ) {
                 // The Windows Phone turnstile (see TurnstilePage): the old page turns away about its
                 // left edge, then the new one swings in. The host's own transition is only asked to
@@ -384,6 +392,8 @@ fun MetroMusicRoot(
                         is Screen.PlaylistAdd ->
                             AddToPlaylistScreen(screen.playlistId, onDone = { nav.pop() })
                         is Screen.Lyrics -> LyricsScreen(screen.trackId)
+                        is Screen.TrackEdit ->
+                            TrackEditScreen(screen.trackId, onDone = { nav.pop() })
                     }
                   }
                 }

@@ -2,6 +2,7 @@ package com.luna.music.ui.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -10,7 +11,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.metrocompose.MetroContextMenu
 import com.luna.music.R
 import com.luna.music.core.LocalServices
 import com.luna.music.data.lyrics.LyricsStatus
@@ -66,8 +66,14 @@ val LocalOpenPlayer = staticCompositionLocalOf<() -> Unit> { {} }
 /** Same idea for the lyrics page, which is a destination and so also the shell's business. */
 val LocalOpenLyrics = staticCompositionLocalOf<(Long) -> Unit> { {} }
 
+/** And for the tag editor of one song — "edit info" in the menu. */
+val LocalOpenTrackEdit = staticCompositionLocalOf<(Long) -> Unit> { {} }
+
 /** Where "show lyrics" sits in the built-in part of the menu. */
 private const val LyricsIndex = 3
+
+/** Where "edit info" sits: last of the built-in entries, before anything a screen adds. */
+private const val EditInfoIndex = 4
 
 /** Include once per screen that shows tracks. Renders nothing until a menu is opened. */
 @Composable
@@ -102,11 +108,17 @@ fun TrackRowWithActions(
     onExtraAction: (Int) -> Unit = {}
 ) {
     val services = LocalServices.current
-    val stats by services.stats.stats.collectAsStateWithLifecycle()
-    val lyricsKnown by services.lyrics.verdicts.collectAsStateWithLifecycle()
-    val isFavorite = track.id in stats.favorites
+    // The row reads one bit out of each of these, so it subscribes to that bit. Read whole, every
+    // play — which bumps a play count in the stats — and every background lyrics probe recomposed
+    // every song row on screen; derived, a row recomposes only when *its* answer changes.
+    val stats = services.stats.stats.collectAsStateWithLifecycle()
+    val lyricsKnown = services.lyrics.verdicts.collectAsStateWithLifecycle()
+    val isFavorite by remember(track.id) {
+        derivedStateOf { track.id in stats.value.favorites }
+    }
     val openPlayer = LocalOpenPlayer.current
     val openLyrics = LocalOpenLyrics.current
+    val openTrackEdit = LocalOpenTrackEdit.current
     val playAndOpen = {
         onPlay()
         openPlayer()
@@ -118,17 +130,20 @@ fun TrackRowWithActions(
             if (isFavorite) R.string.menu_favorite_remove else R.string.menu_favorite_add
         ),
         stringResource(R.string.menu_add_to_playlist),
-        stringResource(R.string.menu_show_lyrics)
+        stringResource(R.string.menu_show_lyrics),
+        stringResource(R.string.menu_edit_info)
     )
 
     // Missing is the only "no": a song nobody has looked up yet stays tappable, and looking it up is
-    // what the page then does. Reading `lyricsKnown` here is what re-enables the entry when a
+    // what the page then does. Deriving from `lyricsKnown` is what re-enables the entry when a
     // background probe lands while the list is on screen.
     //
     // The online lookup being switched off is deliberately *not* a no any more. Words can come out of
     // a `.lrc` on the device, which owes nothing to Genius or to a network, so greying the entry out
     // with that switch would hide the files the user put there themselves.
-    val lyricsMissing = services.lyrics.statusIn(lyricsKnown, track) == LyricsStatus.Missing
+    val lyricsMissing by remember(track) {
+        derivedStateOf { services.lyrics.statusIn(lyricsKnown.value, track) == LyricsStatus.Missing }
+    }
     val disabled = buildSet {
         if (lyricsMissing) add(LyricsIndex)
     }
@@ -150,6 +165,10 @@ fun TrackRowWithActions(
                 LyricsIndex -> {
                     actions.closeMenu()
                     openLyrics(track.id)
+                }
+                EditInfoIndex -> {
+                    actions.closeMenu()
+                    openTrackEdit(track.id)
                 }
                 else -> {
                     actions.closeMenu()

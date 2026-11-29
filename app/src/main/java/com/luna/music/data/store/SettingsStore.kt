@@ -224,6 +224,9 @@ data class Settings(
      * from the top. 0 is off, which is the default: a restored *song* starting over is deliberate
      * (see [com.luna.music.data.store.SavedQueue]), and this exists for the podcast or the
      * audiobook, where losing the place is losing an hour.
+     *
+     * [ResumeAlways] keeps the place in every track, whatever its length — for someone who wants a
+     * killed app to come back exactly where it stopped, songs included.
      */
     val resumePositionMinutes: Int = 0,
     /**
@@ -628,9 +631,6 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
     fun setArtistAlbumOrder(order: ArtistAlbumOrder) =
         store.update { it.copy(artistAlbumOrderName = order.name) }
 
-    fun setSectionOrder(order: List<LibrarySection>) =
-        store.update { it.copy(sectionOrder = order.map(LibrarySection::name)) }
-
     /**
      * Shows or hides one section. The last section showing cannot be hidden: a panorama with no
      * sections is not a home screen.
@@ -667,7 +667,9 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
         store.update { it.copy(sleepTimerMinutes = minutes.coerceAtLeast(0)) }
 
     fun setResumePositionMinutes(minutes: Int) =
-        store.update { it.copy(resumePositionMinutes = minutes.coerceAtLeast(0)) }
+        store.update {
+            it.copy(resumePositionMinutes = if (minutes == ResumeAlways) minutes else minutes.coerceAtLeast(0))
+        }
 
     fun setEqualizerEnabled(on: Boolean) = store.update { it.copy(equalizerEnabled = on) }
 
@@ -717,3 +719,6 @@ class SettingsStore(context: Context, scope: CoroutineScope) {
 
     suspend fun flush() = store.flush()
 }
+
+/** [Settings.resumePositionMinutes] for "every track, whatever its length". */
+const val ResumeAlways = -1

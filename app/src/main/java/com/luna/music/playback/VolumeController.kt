@@ -32,8 +32,6 @@ class VolumeController(context: Context) {
         /** 0..1, for a bar. */
         val level: Float get() = if (steps <= 0) 0f else step.toFloat() / steps
 
-        val muted: Boolean get() = step == 0
-
         /**
          * The level as a number out of 100, which is what the banner shows. Android counts the music
          * stream in its own steps (15 on most phones, but 25, 30 or 160 on others), so the raw step
@@ -52,18 +50,6 @@ class VolumeController(context: Context) {
             AudioManager.STREAM_MUSIC,
             if (direction > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
             // No system UI: this app is drawing it.
-            0
-        )
-        publish(showing = true)
-    }
-
-    /** Sets the stream from a 0..1 fraction — for dragging the bar in the banner. */
-    fun setLevel(level: Float) {
-        val manager = audio ?: return
-        val steps = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        manager.setStreamVolume(
-            AudioManager.STREAM_MUSIC,
-            (level.coerceIn(0f, 1f) * steps).roundToInt(),
             0
         )
         publish(showing = true)
