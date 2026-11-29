@@ -924,7 +924,7 @@ class PlayerController(
         const val ExternalTrackId = -1L
 
         /** How often a long track's position is written down while it plays — see [updatePositionSaver]. */
-        const val PositionSaveMs = 10_000L
+        const val PositionSaveMs = 3_000L
 
         /** How long the sleep timer takes to fade playback out. */
         const val FadeMs = 5_000L
