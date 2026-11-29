@@ -20,7 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
-import com.luna.music.ui.components.LocalHomeBarSpace
+import com.luna.music.ui.components.HomeAppBar
 import com.luna.music.ui.components.LocalLaunchReveal
 import com.luna.music.ui.components.launchTurnstile
 import com.metrocompose.MetroProgressDots
@@ -318,10 +318,15 @@ fun CollectionScreen(onNavigate: (Screen) -> Unit) {
                 }
             )
           }
-            // The room the shell's application bar — and the strip raised over it — take at the
-            // bottom of the screen. Kept here, inside the page, so the page area itself is the same
-            // height on every screen; see LocalHomeBarSpace.
-            Spacer(Modifier.height(LocalHomeBarSpace.current))
+            // The application bar, the last thing in the page's column as on every other page, so it
+            // opens, closes and turns with the page the same way theirs do. The page ends where the
+            // strip begins, so this is directly above it; with nothing playing it is at the bottom
+            // edge and clears the gesture bar itself.
+            HomeAppBar(
+                onSearch = { leave(Screen.Search) },
+                onSettings = { leave(Screen.Settings) },
+                insetNavigationBar = !playerState.hasTrack
+            )
         }
         HomeHeaders(
             titles = sectionTitles,

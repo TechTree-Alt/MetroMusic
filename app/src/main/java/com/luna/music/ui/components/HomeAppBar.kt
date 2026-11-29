@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -23,23 +22,28 @@ import com.luna.music.R
 import kotlin.math.sqrt
 
 /**
- * The home panorama's application bar, always at full size: the search ring is showing all the time,
- * one tap from every section, rather than hidden behind a minimized strip that has to be opened first.
- * It sits directly above the now-playing strip (or at the bottom edge when nothing is playing).
+ * The home panorama's application bar: the same [ApplicationBar] as every other page's, laid out the
+ * same way — the last thing in the page's column, under the panorama — and keeping whether it is open
+ * to itself, so it opens, closes and turns with its page exactly as the bar on any other page does.
+ * Since the page area ends where the now-playing strip begins, that puts it directly above the strip.
  *
- * The "…" at its right end slides it up to show the button's caption and the menu; using either,
- * tapping outside, or Back puts it away again. See [ApplicationBar].
+ * Its search ring is always showing, one tap from every section; the "…" shows the caption and the
+ * menu, which holds settings.
  *
- * @param insetNavigationBar whether this bar is the last thing on the screen and has to clear the
- *   gesture bar itself. Animated, so the bar does not jump when that changes.
+ * It used to be a separate layer the shell drew over the bottom of the screen, opened and closed from
+ * the shell, lifted over the strip by an animated offset and slid and faded by animations of its own.
+ * Built that way it was the one bar in the app whose opening and closing did not look like the others,
+ * and noticeably slower.
+ *
+ * @param insetNavigationBar whether the bar is the last thing on the screen and has to clear the
+ *   gesture bar itself, which is when nothing is playing and there is no strip under it. Animated with
+ *   the strip, so the bar does not jump when the strip comes or goes.
  */
 @Composable
 fun HomeAppBar(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     insetNavigationBar: Boolean,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -59,16 +63,10 @@ fun HomeAppBar(
         menuItems = listOf(
             AppBarMenuItem(label = stringResource(R.string.section_settings), onClick = onSettings)
         ),
-        mode = ApplicationBarMode.Default,
         bottomPadding = bottom,
-        expanded = expanded,
-        onExpandedChange = onExpandedChange,
         modifier = modifier
     )
 }
-
-/** How tall the home screen's bar is at rest — shut — without the gesture bar under it. */
-val HomeAppBarRestingHeight: Dp = DefaultHeight
 
 /**
  * The WP8 search mark, drawn rather than typed: a lens with its handle running down to the *left*,
@@ -95,10 +93,3 @@ private fun SearchGlyph(tint: Color, size: Dp = 20.dp) {
         )
     }
 }
-
-/**
- * How much room the home screen keeps clear at its bottom for the application bar, which the shell
- * draws over the bottom of the screen rather than giving a place in the layout (so that no page ever
- * changes height when it comes and goes).
- */
-val LocalHomeBarSpace = compositionLocalOf { 0.dp }

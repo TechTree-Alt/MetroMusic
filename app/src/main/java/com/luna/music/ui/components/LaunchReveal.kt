@@ -43,12 +43,14 @@ import kotlinx.coroutines.launch
  *  - A page's entrance is the Toolkit's TurnstileTransition, ForwardIn, with the numbers in Turnstile.kt:
  *    −80° → 0° about the page's left edge, over 350ms, with ExponentialEase (exponent 6) easing out, the
  *    camera 2.2 screen widths back. A Toolkit app played it when the frame navigated to its first page,
- *    which is what a launch is. The app bar and the strip rise into place with it, with the bar's own
- *    rise (MetroBarRiseMillis), as they do whenever the home screen comes back.
+ *    which is what a launch is. The application bar is part of the page and turns in with it, as
+ *    every page's bar does; the now-playing strip under it rises into place with the strip's own rise
+ *    (MetroBarRiseMillis).
  *
  * "Whole" means the library is loaded and every cover the first screen is showing has been decoded (or
  * found not to exist); covers report themselves through [HoldLaunchWhile], from the one place every
- * cover is loaded ([rememberAlbumArtState]).
+ * cover is loaded ([rememberAlbumArtState]) — and the last queue is back on the strip, with the strip
+ * finished growing, so that no layout is moving while the page turns (see the shell).
  *
  * **Smoothness is the point, so nothing here recomposes anything.** The first version read "open" in
  * composition: releasing the hold recomposed the shell, the home page and every tile on it in the very
@@ -69,7 +71,7 @@ class LaunchReveal(revealed: Boolean) {
     /** The page's turn, 0 (edge on, −80°) to 1 (flat). */
     internal val turn = Animatable(if (revealed) 1f else 0f)
 
-    /** The app bar and the strip rising into place, 0 (below the bottom edge) to 1. */
+    /** The now-playing strip rising into place, 0 (below the bottom edge) to 1. */
     val bars = Animatable(if (revealed) 1f else 0f)
 
     /** How many things on the composed (still hidden) screen are still loading. */

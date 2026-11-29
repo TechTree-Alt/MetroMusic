@@ -200,6 +200,21 @@ class PlayerController(
      * snapshot of itself, and neither must a track the user managed to tap while the scan finished.
      */
     suspend fun restoreLastSession(library: Library) {
+        try {
+            restore(library)
+        } finally {
+            _restoreSettled.value = true
+        }
+    }
+
+    /**
+     * True once the startup restore has run, whether or not it found a queue to put back. The home
+     * screen's launch entrance waits for it, since a restored queue is what brings the strip up.
+     */
+    private val _restoreSettled = MutableStateFlow(false)
+    val restoreSettled: StateFlow<Boolean> = _restoreSettled.asStateFlow()
+
+    private suspend fun restore(library: Library) {
         if (restoreAttempted) return
         restoreAttempted = true
         val saved = savedQueue.awaitLoaded()

@@ -20,7 +20,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.luna.music.ui.components.TurnTotalMillis
@@ -28,20 +27,12 @@ import com.luna.music.ui.components.TurnstilePage
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
 import com.luna.music.ui.components.LocalBackdropPan
 import com.luna.music.ui.components.BackdropPan
-import com.luna.music.ui.components.HomeAppBar
 import com.luna.music.ui.components.AppBarDismissal
-import com.luna.music.ui.components.HomeAppBarRestingHeight
 import com.luna.music.ui.components.LocalAppBarDismissal
 import com.luna.music.ui.components.dismissesOpenAppBar
-import com.luna.music.ui.components.LocalHomeBarSpace
 import com.metrocompose.MetroBarRiseMillis
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -95,14 +86,9 @@ import com.luna.music.ui.screens.SettingsDetailScreen
 import com.luna.music.ui.screens.SettingsScreen
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.foundation.layout.offset
 import com.luna.music.ui.components.LaunchReveal
 import com.luna.music.ui.components.LocalLaunchReveal
 import com.luna.music.ui.components.RevealDeadlineMillis
@@ -170,41 +156,16 @@ fun MetroMusicRoot(
     // The player's position between the strip and the whole screen, which a finger can hold anywhere.
     // `playerOpen` stays the app's truth — a tap, Back, the widget all set it and the page follows —
     // and a drag reports back through `onOpenChange`, so the two never disagree about what is open.
-    // The home screen's application bar sits directly *above* the strip, at full size, so its search
-    // button is always there to tap. The strip stays at the very bottom on every screen, and the
-    // player rises out of its top edge as it does everywhere else; it covers the bar on the way up.
-    //
-    // **It never changes the height of the page area.** Every page is laid out at the same height
-    // whatever screen it is: the bar is drawn *over* the bottom of the page area rather than taking a
-    // place in the column, and the home screen keeps that much room clear at its own bottom
-    // ([LocalHomeBarSpace]).
-    //
-    // It used to take a place in the column, and the page area above it changed height whenever it
-    // came or went. Growing, that re-laid out the panorama on every frame of the page turn; taking its
-    // space in one step instead, the navigation host's own size animation sprang the page frame from
-    // the old height to the new one, drawing the page shifted up and settling back down before the
-    // turn began — the jump on Back. Nothing about the page area moves now, so neither can happen.
-    // The bar and the strip slide into and out of place together ([appBarShown]).
+    // The strip stays at the very bottom on every screen, and the player rises out of its top edge.
+    // The home screen's application bar is part of the home page itself (see HomeAppBar), so the page
+    // area — which ends where the strip begins — has it directly above the strip.
     val onHome = nav.current == Screen.Collection
-    val navigationInsetPx =
-        with(density) { WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().roundToPx() }
-    // The bar's height at rest, which is a constant (see HomeAppBar), and opening it slides it up
-    // *over* the page rather than pushing the page up with it, as an open application bar covered the
-    // page on the phone. Measuring the open bar instead would re-lay out the whole panorama on every
-    // frame of the bar opening.
-    val appBarPx = with(density) { HomeAppBarRestingHeight.roundToPx() }
-    // Whether the bar is open, held here (Back and leaving the home screen need it) but **read only
-    // inside small composables of its own** — HomeAppBarHost and LeaveBackHandler — never in this
-    // function's body. Read here, it recomposed the whole shell, the home panorama with it, in the
-    // first frame of every opening and closing, which is what made this bar's animation slower and
-    // rougher than the same bar on every other page, where it keeps its state to itself.
-    val homeBar = rememberSaveable(saver = HomeBarState.Saver) { HomeBarState() }
-    LaunchedEffect(onHome) { if (!onHome) homeBar.open = false }
     // The home screen's first appearance after a launch is held until it can come in whole — the
-    // library loaded and the covers on screen decoded, or two seconds, whichever is first — and then
-    // turns in like a Windows Phone page arriving. See LaunchReveal for the documents it follows.
-    // Not when the launch is to somewhere else (a tile's target, a file to play): that screen shows
-    // as it always did. Saved, so turning the phone does not play the entrance again.
+    // library loaded, the last queue back on the strip, and the covers on screen decoded, or two
+    // seconds, whichever is first — and then turns in like a Windows Phone page arriving. See
+    // LaunchReveal for the documents it follows. Not when the launch is to somewhere else (a tile's
+    // target, a file to play): that screen shows as it always did. Saved, so turning the phone does not
+    // play the entrance again.
     //
     // Nothing in this function reads its state: it is read only in drawing and in effects, so ending
     // the hold recomposes nothing (see LaunchReveal for why that matters).
@@ -220,6 +181,21 @@ fun MetroMusicRoot(
             withTimeoutOrNull(LibraryCatchUpMillis) {
                 services.library.library.first { it.tracks.isNotEmpty() }
             }
+            // The queue from last time is put back once the library is there, and that is what brings
+            // the strip up. The strip comes up by growing, which re-measures the page above it on every
+            // frame — so it has to have finished doing that before the page starts turning in, or the
+            // turn plays over a panorama being laid out again sixty times a second: the stutter.
+            // (Only a library with something in it is restored against, so an empty one skips this.)
+            val hadTrack = services.player.state.value.hasTrack
+            if (services.library.library.value.tracks.isNotEmpty()) {
+                services.player.restoreSettled.first { it }
+            }
+            if (!hadTrack) {
+                val strip = withTimeoutOrNull(PlayerCatchUpMillis) {
+                    services.player.state.first { it.hasTrack }
+                }
+                if (strip != null) delay(MetroBarRiseMillis.toLong())
+            }
             // Two frames: one for the sections to compose with the library, one for the covers they
             // ask for to register as waiting.
             withFrameNanos { }
@@ -228,28 +204,20 @@ fun MetroMusicRoot(
         }
         launchReveal.play()
     }
-    // Both animated values are kept as State and read in drawing and placement, not here: read here,
-    // the shell recomposed on every frame of the bar sliding in or out.
-    val appBarShown = animateFloatAsState(
-        targetValue = if (onHome) 1f else 0f,
-        animationSpec = tween(MetroBarRiseMillis),
-        label = "app bar"
-    )
-    val onHomeNow by rememberUpdatedState(onHome)
-    val appBarPresent by remember { derivedStateOf { onHomeNow || appBarShown.value > 0f } }
-    // How far up the bar sits: on top of the strip when there is one, which is the strip itself and
-    // the gesture bar under it; at the bottom edge otherwise, where the bar clears the gesture bar.
-    val navigationInset = with(density) { navigationInsetPx.toDp() }
-    val appBarLift = animateDpAsState(
-        targetValue = if (playerState.hasTrack) MiniPlayerHeight + navigationInset else 0.dp,
-        animationSpec = tween(MetroBarRiseMillis),
-        label = "app bar lift"
-    )
-    // What the home screen keeps clear under its sections: the bar, and the gesture bar under it as
-    // well when there is no strip — the strip, when there is one, answers for the gesture bar itself.
-    val homeBarSpace = with(density) {
-        (appBarPx + if (playerState.hasTrack) 0 else navigationInsetPx).toDp()
-    }
+    // Leaving takes two presses. At the root of the stack a single stray Back — and the gesture is
+    // easy to trigger by accident on a tall phone — would otherwise close a music app mid-song.
+    //
+    // The second press is not handled here at all: arming the guard *disables* this handler, so Back
+    // falls through to the system and closes the activity the way it normally would. No `finish()`,
+    // and nothing to get wrong about which press was which.
+    //
+    // Registered *before* the navigation host on purpose. Of two enabled Back handlers the one added
+    // last wins, and the home page's application bar adds its own (it closes the bar) when its page is
+    // composed — so composed here, ahead of the page, an open bar takes Back first, as it does on every
+    // other page. Its other conditions already rule out every overlay and page that has Back of its own.
+    var leaving by remember { mutableStateOf(false) }
+    BackHandler(enabled = !playerOpen && !nav.canGoBack && !leaving) { leaving = true }
+
     val backdropPan = remember { BackdropPan() }
 
     val rising = rememberMetroRisingPage(
@@ -379,8 +347,7 @@ fun MetroMusicRoot(
         Column(Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalOpenPlayer provides { playerOpen = true },
-                LocalOpenLyrics provides { trackId -> nav.push(Screen.Lyrics(trackId)) },
-                LocalHomeBarSpace provides homeBarSpace
+                LocalOpenLyrics provides { trackId -> nav.push(Screen.Lyrics(trackId)) }
             ) {
                 // The Windows Phone turnstile (see TurnstilePage): the old page turns away about its
                 // left edge, then the new one swings in. The host's own transition is only asked to
@@ -436,8 +403,8 @@ fun MetroMusicRoot(
                 visible = playerState.hasTrack,
                 // Laid out from the start, so the panorama above it is measured once, and only *drawn*
                 // below the bottom edge until the home screen's first appearance, when it rises into
-                // place with the app bar (LaunchReveal). Showing it then instead animated its height
-                // and re-measured the panorama on every frame of the page turning in.
+                // place as the page turns in (LaunchReveal). Showing it then instead animated its
+                // height and re-measured the panorama on every frame of the turn.
                 modifier = Modifier.graphicsLayer {
                     translationY = (1f - launchReveal.bars.value) * size.height
                 },
@@ -453,41 +420,6 @@ fun MetroMusicRoot(
             }
         }
 
-        // The home screen's application bar, directly above the strip (or at the bottom edge when
-        // nothing is playing), always at full size so search is one easy tap. It belongs to the home
-        // screen alone, so it slides away as a page is opened over it and slides back on the way home.
-        //
-        // The player rises out of the strip below it and covers it on the way up; on the way back
-        // down the bar comes back with the strip, fading in as it rises into place over the last
-        // stretch of the drop — the same hand-off as the strip's (see StripHandOff).
-        //
-        // Searching the whole library is its one command, one tap from every section, and it does not
-        // compete with the section headers, whose tap filters that section only.
-        if (appBarPresent) {
-            HomeAppBarHost(
-                bar = homeBar,
-                onSearch = { nav.push(Screen.Search) },
-                onSettings = { nav.push(Screen.Settings) },
-                insetNavigationBar = !playerState.hasTrack,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    // An offset rather than padding, so the lift is read in placement and its
-                    // animation moves the bar without recomposing anything.
-                    .offset { IntOffset(0, -appBarLift.value.roundToPx()) }
-                    .graphicsLayer {
-                        val covered = (rising.progress / StripHandOff).coerceIn(0f, 1f)
-                        val shown = appBarShown.value
-                        // The launch entrance: from below the bottom edge, strip and all.
-                        val launch = launchReveal.bars.value
-                        alpha = (1f - covered) * shown * launch
-                        // Below the bottom edge by its whole height when not shown, and the player
-                        // hand-off's small rise on top of that.
-                        translationY = (1f - shown) * size.height +
-                            (1f - launch) * (size.height + appBarLift.value.toPx()) +
-                            covered * AppBarRise.toPx()
-                    }
-            )
-        }
 
         // Full bleed: the player's artwork backdrop reaches the bottom edge of the screen rather
         // than stopping at the gesture bar and leaving a strip of app background — which is exactly
@@ -645,18 +577,8 @@ fun MetroMusicRoot(
     // does as well.
     BackHandler(enabled = queueOpen) { queueOpen = false }
 
-    // Leaving takes two presses. At the root of the stack a single stray Back — and the gesture is
-    // easy to trigger by accident on a tall phone — would otherwise close a music app mid-song.
-    //
-    // The second press is not handled here at all: arming the guard *disables* this handler, so Back
-    // falls through to the system and closes the activity the way it normally would. No `finish()`,
-    // and nothing to get wrong about which press was which.
-    var leaving by remember { mutableStateOf(false) }
-    // Not while the home app bar is open: Back closes that first (see ApplicationBar).
-    LeaveBackHandler(
-        enabled = { !playerOpen && !nav.canGoBack && !leaving && !homeBar.open },
-        onBack = { leaving = true }
-    )
+    // The "press back again" hint for the two-press exit; its handler is registered before the
+    // navigation host (see `leaving`).
     DropBanner(visible = leaving, onHide = { leaving = false }, lingerMillis = LeaveHintMillis) {
         Text(
             text = stringResource(R.string.press_back_again),
@@ -666,9 +588,6 @@ fun MetroMusicRoot(
         )
     }
 }
-
-/** How far the app bar rises into place as the player hands back to it, as the strip does. */
-private val AppBarRise = 16.dp
 
 /** How much of the player's travel, at the strip end, is a cross-fade between the page and the strip. */
 const val StripHandOff = 0.1f
@@ -689,40 +608,9 @@ private const val ProblemHintMillis = 3000
  */
 private const val LibraryCatchUpMillis = 300L
 
-/** Whether the home screen's application bar is open; see where the shell holds it. */
-@Stable
-private class HomeBarState(open: Boolean = false) {
-    var open by mutableStateOf(open)
-
-    companion object {
-        val Saver: Saver<HomeBarState, Boolean> = Saver(save = { it.open }, restore = ::HomeBarState)
-    }
-}
-
 /**
- * The home screen's application bar, reading whether it is open in its own scope, so opening and
- * closing it recomposes the bar and nothing else — as it is on every other page.
+ * How long the launch reveal waits, once the last queue has been put back, for the player to report
+ * it — which is when the strip starts to come up. The player answers through its session, normally
+ * within a few frames.
  */
-@Composable
-private fun HomeAppBarHost(
-    bar: HomeBarState,
-    onSearch: () -> Unit,
-    onSettings: () -> Unit,
-    insetNavigationBar: Boolean,
-    modifier: Modifier
-) {
-    HomeAppBar(
-        onSearch = onSearch,
-        onSettings = onSettings,
-        insetNavigationBar = insetNavigationBar,
-        expanded = bar.open,
-        onExpandedChange = { bar.open = it },
-        modifier = modifier
-    )
-}
-
-/** The two-press exit's Back handler, with [enabled] read here rather than in the shell's body. */
-@Composable
-private fun LeaveBackHandler(enabled: () -> Boolean, onBack: () -> Unit) {
-    BackHandler(enabled = enabled(), onBack = onBack)
-}
+private const val PlayerCatchUpMillis = 500L
