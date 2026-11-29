@@ -54,6 +54,9 @@ sealed interface Screen {
     data class PlaylistAdd(val playlistId: String) : Screen
     data class Lyrics(val trackId: Long) : Screen
 
+    /** One song's tags, opened from "edit info" in its long-press menu. */
+    data class TrackEdit(val trackId: Long) : Screen
+
     companion object {
 
         fun encode(screen: Screen): String = when (screen) {
@@ -69,6 +72,7 @@ sealed interface Screen {
             is PlaylistDetail -> "playlist:${screen.playlistId}"
             is PlaylistAdd -> "playlist-add:${screen.playlistId}"
             is Lyrics -> "lyrics:${screen.trackId}"
+            is TrackEdit -> "track-edit:${screen.trackId}"
         }
 
         fun decode(value: String): Screen {
@@ -95,6 +99,7 @@ sealed interface Screen {
                 "playlist" -> PlaylistDetail(argument)
                 "playlist-add" -> PlaylistAdd(argument)
                 "lyrics" -> argument.toLongOrNull()?.let(::Lyrics) ?: Collection
+                "track-edit" -> argument.toLongOrNull()?.let(::TrackEdit) ?: Collection
                 else -> Collection
             }
         }

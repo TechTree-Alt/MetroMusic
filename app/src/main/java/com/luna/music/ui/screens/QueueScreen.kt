@@ -38,7 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.metrocompose.Metro
 import com.metrocompose.MetroBottomInset
 import com.metrocompose.MetroEmptyNote
-import com.metrocompose.MetroInputBox
+import com.luna.music.ui.components.MetroInputBox
 import com.metrocompose.MetroLight
 import com.metrocompose.MetroRegular
 import com.metrocompose.MetroRisingPageState

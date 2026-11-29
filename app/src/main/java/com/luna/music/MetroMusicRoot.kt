@@ -63,6 +63,7 @@ import com.luna.music.core.LocalServices
 import com.luna.music.data.playlist.PlaylistProblem
 import com.luna.music.ui.components.AppBackdrop
 import com.luna.music.ui.components.LocalOpenLyrics
+import com.luna.music.ui.components.LocalOpenTrackEdit
 import com.luna.music.ui.components.LocalOpenPlayer
 import com.luna.music.ui.components.MiniPlayer
 import com.luna.music.ui.components.MiniPlayerHeight
@@ -73,6 +74,7 @@ import com.luna.music.playback.QueueNotice
 import com.luna.music.ui.screens.AddToPlaylistScreen
 import com.luna.music.ui.screens.AlbumDetailScreen
 import com.luna.music.ui.screens.AlbumEditScreen
+import com.luna.music.ui.screens.TrackEditScreen
 import com.luna.music.ui.screens.ArtistDetailScreen
 import com.luna.music.ui.screens.CollectionScreen
 import com.luna.music.ui.screens.GenreDetailScreen
@@ -347,7 +349,8 @@ fun MetroMusicRoot(
         Column(Modifier.fillMaxSize()) {
             CompositionLocalProvider(
                 LocalOpenPlayer provides { playerOpen = true },
-                LocalOpenLyrics provides { trackId -> nav.push(Screen.Lyrics(trackId)) }
+                LocalOpenLyrics provides { trackId -> nav.push(Screen.Lyrics(trackId)) },
+                LocalOpenTrackEdit provides { trackId -> nav.push(Screen.TrackEdit(trackId)) }
             ) {
                 // The Windows Phone turnstile (see TurnstilePage): the old page turns away about its
                 // left edge, then the new one swings in. The host's own transition is only asked to
@@ -384,6 +387,8 @@ fun MetroMusicRoot(
                         is Screen.PlaylistAdd ->
                             AddToPlaylistScreen(screen.playlistId, onDone = { nav.pop() })
                         is Screen.Lyrics -> LyricsScreen(screen.trackId)
+                        is Screen.TrackEdit ->
+                            TrackEditScreen(screen.trackId, onDone = { nav.pop() })
                     }
                   }
                 }

@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -50,8 +51,7 @@ fun MetroTextBox(
     val colors = MetroTheme.colors
     var focused by remember { mutableStateOf(false) }
     val focusRequester = remember { FocusRequester() }
-    val dark = colors.bg.luminance() < 0.5f
-    val well = if (dark) DarkWell else LightWell
+    val well = metroWell()
 
     if (autoFocus) {
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
@@ -80,6 +80,16 @@ fun MetroTextBox(
         }
     )
 }
+
+/**
+ * The surface grey every in-theme field and sheet sits on — a text box's well, a context menu's sheet:
+ * dark grey under the dark theme, light grey under the light one. Never the theme's foreground, which
+ * is what made the framework's versions an inverted block.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun metroWell(): Color =
+    if (MetroTheme.colors.bg.luminance() < 0.5f) DarkWell else LightWell
 
 /**
  * The well's fill: the phone's own surface greys, slightly see-through so the backdrop is not cut

@@ -10,7 +10,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.metrocompose.MetroContextMenu
 import com.luna.music.R
 import com.luna.music.core.LocalServices
 import com.luna.music.data.lyrics.LyricsStatus
@@ -66,8 +65,14 @@ val LocalOpenPlayer = staticCompositionLocalOf<() -> Unit> { {} }
 /** Same idea for the lyrics page, which is a destination and so also the shell's business. */
 val LocalOpenLyrics = staticCompositionLocalOf<(Long) -> Unit> { {} }
 
+/** And for the tag editor of one song — "edit info" in the menu. */
+val LocalOpenTrackEdit = staticCompositionLocalOf<(Long) -> Unit> { {} }
+
 /** Where "show lyrics" sits in the built-in part of the menu. */
 private const val LyricsIndex = 3
+
+/** Where "edit info" sits: last of the built-in entries, before anything a screen adds. */
+private const val EditInfoIndex = 4
 
 /** Include once per screen that shows tracks. Renders nothing until a menu is opened. */
 @Composable
@@ -107,6 +112,7 @@ fun TrackRowWithActions(
     val isFavorite = track.id in stats.favorites
     val openPlayer = LocalOpenPlayer.current
     val openLyrics = LocalOpenLyrics.current
+    val openTrackEdit = LocalOpenTrackEdit.current
     val playAndOpen = {
         onPlay()
         openPlayer()
@@ -118,7 +124,8 @@ fun TrackRowWithActions(
             if (isFavorite) R.string.menu_favorite_remove else R.string.menu_favorite_add
         ),
         stringResource(R.string.menu_add_to_playlist),
-        stringResource(R.string.menu_show_lyrics)
+        stringResource(R.string.menu_show_lyrics),
+        stringResource(R.string.menu_edit_info)
     )
 
     // Missing is the only "no": a song nobody has looked up yet stays tappable, and looking it up is
@@ -150,6 +157,10 @@ fun TrackRowWithActions(
                 LyricsIndex -> {
                     actions.closeMenu()
                     openLyrics(track.id)
+                }
+                EditInfoIndex -> {
+                    actions.closeMenu()
+                    openTrackEdit(track.id)
                 }
                 else -> {
                     actions.closeMenu()

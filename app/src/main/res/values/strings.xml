@@ -371,6 +371,7 @@
     <string name="menu_favorite_remove">remove from favorites</string>
     <string name="menu_add_to_playlist">add to playlist</string>
     <string name="menu_show_lyrics">show lyrics</string>
+    <string name="menu_edit_info">edit info</string>
     <string name="menu_remove_from_playlist">remove from playlist</string>
     <string name="menu_hide">hide</string>
     <string name="menu_edit">edit</string>
@@ -444,6 +445,11 @@
     <string name="album_edit_explainer">This writes the tags inside the files themselves, so every app
         sees the change and a rescan keeps it. Android asks for your permission once before an app may
         touch music it did not put there.</string>
+    <string name="track_edit">edit info</string>
+    <string name="track_edit_title">title</string>
+    <string name="track_edit_artist">artist</string>
+    <string name="track_edit_number">track number</string>
+    <string name="track_edit_gone">This song is no longer in the library.</string>
     <string name="album_edit_no_consent">Android did not allow writing to these files.</string>
 
     <!-- ==== gestures ==== -->
