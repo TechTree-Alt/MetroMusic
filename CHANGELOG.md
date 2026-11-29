@@ -18,6 +18,12 @@
   library is loaded and the covers on screen are decoded (two seconds at most), then turns in all at
   once with the Windows Phone page entrance, the app bar and the now-playing strip with it. A scan that
   takes longer shows the progress dots, and the lists no longer say "no albums" while it runs.
+- **Smooth launch entrance and home app bar.** The home screen's entrance on a launch no longer
+  stutters: ending the wait recomposes nothing, covers go to the GPU when they are decoded rather than
+  in the first frame of the turn, the now-playing strip is laid out from the start and only rises into
+  place, and the turn starts only once the page has been drawn. The home screen's app bar opens and
+  closes as quickly and smoothly as the app bar on every other page; opening it used to recompose the
+  whole home screen.
 - **The volume banner counts to 100.** It used to show Android's raw volume step, which runs to 15 on
   most phones and to 25, 30 or more on others, so the number meant little. It is a percentage now.
 

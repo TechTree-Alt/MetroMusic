@@ -4,26 +4,30 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import com.metrocompose.MetroBarRiseMillis
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * The first appearance of the home screen after a launch: held back until it can appear **whole**, then
  * turned in all at once, the way a Windows Phone app's first page arrived.
  *
- * Without it the home screen came up in pieces. The title and the section names are there on the first
- * frame, the lists and tiles are empty until the library scan has answered, and then every tile pops in
- * at once as a block of colour that each cover replaces as it is decoded, so the screen flashed several
- * times in its first second.
+ * Without it the home screen came up in pieces. The title and the section names were there on the
+ * first frame, the lists and tiles were empty until the library scan had answered, and then every tile
+ * popped in at once as a block of colour that each cover replaced as it was decoded, so the screen
+ * flashed several times in its first second.
  *
  * What Microsoft's Windows Phone 8 documentation asks of an app's start, and how this follows it:
  *
@@ -39,21 +43,57 @@ import androidx.compose.ui.graphics.graphicsLayer
  *  - A page's entrance is the Toolkit's TurnstileTransition, ForwardIn, with the numbers in Turnstile.kt:
  *    −80° → 0° about the page's left edge, over 350ms, with ExponentialEase (exponent 6) easing out, the
  *    camera 2.2 screen widths back. A Toolkit app played it when the frame navigated to its first page,
- *    which is what a launch is. Nothing more is added: the app bar and the strip take their own places
- *    as the page turns in, as the phone's application bar did.
+ *    which is what a launch is. The app bar and the strip rise into place with it, with the bar's own
+ *    rise (MetroBarRiseMillis), as they do whenever the home screen comes back.
  *
  * "Whole" means the library is loaded and every cover the first screen is showing has been decoded (or
  * found not to exist); covers report themselves through [HoldLaunchWhile], from the one place every
  * cover is loaded ([rememberAlbumArtState]).
+ *
+ * **Smoothness is the point, so nothing here recomposes anything.** The first version read "open" in
+ * composition: releasing the hold recomposed the shell, the home page and every tile on it in the very
+ * frame the turn began, and the turn's clock had already started, so its fast first stretch — the
+ * exponential ease covers a quarter of the swing in its first 16ms — was spent in that one long frame
+ * and the page arrived in a lurch. Now every value here is read only in drawing (`graphicsLayer`) or in
+ * effects, and the clock starts only after the page has been drawn once at the start of its turn.
  */
 @Stable
-class LaunchReveal(open: Boolean) {
-    /** Whether the home screen may be seen. It never goes back to false. */
-    var open by mutableStateOf(open)
+class LaunchReveal(revealed: Boolean) {
+    /** Whether the hold is over. Read it in an effect or in drawing, not in composition. */
+    var open by mutableStateOf(revealed)
         internal set
+
+    /** Whether the page is drawn at all: false while held, true from the first frame of the turn. */
+    internal var shown by mutableStateOf(revealed)
+
+    /** The page's turn, 0 (edge on, −80°) to 1 (flat). */
+    internal val turn = Animatable(if (revealed) 1f else 0f)
+
+    /** The app bar and the strip rising into place, 0 (below the bottom edge) to 1. */
+    val bars = Animatable(if (revealed) 1f else 0f)
 
     /** How many things on the composed (still hidden) screen are still loading. */
     internal var waiting by mutableIntStateOf(0)
+
+    /**
+     * Ends the hold and plays the entrance. The page is first drawn edge on — where the turn starts —
+     * and left there for [PrepareFrames] frames, which is where the cost of a page's first drawing goes
+     * (recording it, and handing its covers to the GPU) rather than into the turn's first frames.
+     */
+    suspend fun play() {
+        open = true
+        shown = true
+        repeat(PrepareFrames) { withFrameNanos { } }
+        coroutineScope {
+            launch { turn.animateTo(1f, tween(TurnInMillis, easing = TurnEaseOut)) }
+            launch { bars.animateTo(1f, tween(MetroBarRiseMillis)) }
+        }
+    }
+
+    companion object {
+        /** Kept across a rotation, so turning the phone does not play the entrance again. */
+        val Saver: Saver<LaunchReveal, Boolean> = Saver(save = { it.open }, restore = ::LaunchReveal)
+    }
 }
 
 val LocalLaunchReveal = staticCompositionLocalOf<LaunchReveal?> { null }
@@ -65,32 +105,28 @@ val LocalLaunchReveal = staticCompositionLocalOf<LaunchReveal?> { null }
 @Composable
 fun HoldLaunchWhile(busy: Boolean) {
     val reveal = LocalLaunchReveal.current ?: return
-    if (busy && !reveal.open) {
-        DisposableEffect(reveal) {
-            reveal.waiting++
-            onDispose { reveal.waiting-- }
-        }
+    if (!busy) return
+    DisposableEffect(reveal) {
+        // Not observed: a cover must not recompose because the hold ended.
+        val counted = !Snapshot.withoutReadObservation { reveal.open }
+        if (counted) reveal.waiting++
+        onDispose { if (counted) reveal.waiting-- }
     }
 }
 
-/** Holds the content invisible until [reveal] opens, then turns it in like a page arriving forward. */
-@Composable
+/** Holds the content invisible until [reveal] plays, then turns it in like a page arriving forward. */
 fun Modifier.launchTurnstile(reveal: LaunchReveal?): Modifier {
     if (reveal == null) return this
-    // Already turned in when the page is composed after the reveal (coming back to the home screen,
-    // a new activity over a process that had already shown it): nothing to play.
-    val turn = remember { Animatable(if (reveal.open) 1f else 0f) }
-    val open = reveal.open
-    LaunchedEffect(open) {
-        if (open && turn.value < 1f) turn.animateTo(1f, tween(TurnInMillis, easing = TurnEaseOut))
-    }
     return graphicsLayer {
-        if (!open) {
+        if (!reveal.shown) {
             alpha = 0f
         } else {
-            transformOrigin = TransformOrigin(0f, 0.5f)
-            cameraDistance = CameraWidths * size.width / CameraUnit
-            rotationY = ForwardInDegrees * (1f - turn.value)
+            val t = reveal.turn.value
+            if (t < 1f) {
+                transformOrigin = TransformOrigin(0f, 0.5f)
+                cameraDistance = CameraWidths * size.width / CameraUnit
+                rotationY = ForwardInDegrees * (1f - t)
+            }
         }
     }
 }
@@ -100,3 +136,6 @@ fun Modifier.launchTurnstile(reveal: LaunchReveal?): Modifier {
  * seconds" after which the Windows Phone 8 documentation says an app should be showing something.
  */
 const val RevealDeadlineMillis = 2_000L
+
+/** Frames the page is drawn at the start of its turn before the turn's clock starts; see [play]. */
+private const val PrepareFrames = 2

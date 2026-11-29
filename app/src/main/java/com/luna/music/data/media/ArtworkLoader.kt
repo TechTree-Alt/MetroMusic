@@ -96,6 +96,10 @@ class ArtworkLoader(private val context: Context) {
         }
 
         val bitmap = embedded ?: fromNetwork(albumId, bucketed) ?: return null
+        // Hands the pixels to the GPU now, in the background, instead of in the first frame that draws
+        // them. A screenful of covers drawn for the first time at once — the home screen turning in on
+        // a launch — otherwise spends that frame uploading them all, and the movement stutters.
+        bitmap.prepareToDraw()
         cache.put(cacheKey, bitmap)
         return bitmap
     }
