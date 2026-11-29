@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+- **Search is always one tap away on the home screen.** The home screen's app bar is no longer a
+  minimized strip that has to be opened first: it stays at full size with the search button showing,
+  and it sits above the now-playing strip instead of under it. Settings are still in its "…" menu.
+- **"more" is now "playlists".** The home screen's "more" section shows your playlists themselves —
+  favorites first, then each playlist, a tap from its page — with a last row that opens the playlists
+  page for making, importing, renaming and deleting them. Rescan has moved to settings, under
+  "hidden".
+- **No settings section on the home screen.** Settings are in the app bar's "…" menu, so the
+  panorama no longer repeats them as a section of its own.
+- **Korean speaks formally.** Every Korean message and explanation is in the formal 습니다/십시오
+  style instead of 해요체.
+- **The home screen appears whole.** On a launch it no longer shows its title and section names
+  first, then tiles popping in as blocks of colour that covers replace one by one. It waits until the
+  library is loaded and the covers on screen are decoded (two seconds at most), then turns in all at
+  once with the Windows Phone page entrance, the app bar and the now-playing strip with it. A scan that
+  takes longer shows the progress dots, and the lists no longer say "no albums" while it runs.
+- **Smooth launch entrance.** The home screen's entrance on a launch no longer stutters. It also
+  waits for the last queue to be back on the now-playing strip and for the strip to finish growing,
+  which used to happen during the turn and re-lay out the whole panorama on every frame of it.
+  Covers go to the GPU when they are decoded rather than in the turn's first frame, and nothing
+  recomposes when the wait ends.
+- **The home app bar is a normal page bar.** It is now part of the home page, laid out and animated
+  exactly like the app bar on every other page, instead of a separate layer the shell drew over the
+  screen and opened, lifted and faded from outside. It opens and closes like the others and turns
+  with the page.
+- **Seeking no longer flickers.** Letting go of the player's seek bar used to draw it back at the old
+  spot for a moment before it jumped to where the finger was. It now stays where it was let go and
+  carries on playing from there.
+- **The volume banner counts to 100.** It used to show Android's raw volume step, which runs to 15 on
+  most phones and to 25, 30 or more on others, so the number meant little. It is a percentage now.
+
 **Closer to the Windows Phone 8 design guidelines.** A pass over the app against Microsoft's own
 documents for the platform — the Windows Phone 8 SDK's documentation and theme resources, the
 Windows Phone Toolkit's control templates, and the UI Design and Interaction Guide (see

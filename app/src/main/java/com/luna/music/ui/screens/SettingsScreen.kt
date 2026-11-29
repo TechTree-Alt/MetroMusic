@@ -10,6 +10,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.luna.music.core.LocalServices
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -23,11 +26,9 @@ import com.luna.music.ui.nav.Screen
 import com.luna.music.ui.nav.SettingsPage
 
 /**
- * Settings as a page, for the ways in that are not the panorama: the home-screen tile's
- * `screen=Settings` extra, and a restored back stack that was inside settings when the process died.
- *
- * The same index the panorama's settings section shows, deliberately — there is one list of settings
- * pages in this app, and it should be the same list wherever you meet it.
+ * Settings as a page: the index of settings pages, opened from the home screen's application bar menu
+ * ("…"), the home-screen tile's `screen=Settings` extra, or a restored back stack that was inside
+ * settings when the process died.
  */
 @Composable
 fun SettingsScreen(onNavigate: (Screen) -> Unit) {
@@ -46,6 +47,7 @@ fun SettingsScreen(onNavigate: (Screen) -> Unit) {
                     secondary = subtitleOf(page)?.let { stringResource(it) },
                     onClick = { onNavigate(Screen.SettingsDetail(page)) }
                 )
+                if (page == SettingsPage.Hidden) RescanRow()
             }
 
             Spacer(Modifier.height(28.dp))
@@ -61,10 +63,24 @@ fun SettingsScreen(onNavigate: (Screen) -> Unit) {
 }
 
 /**
+ * Looks for new music. Not a page but an action, and it sits in the settings index under "hidden"
+ * rather than in a section of the panorama of its own. While a scan is running the row says so.
+ */
+@Composable
+internal fun RescanRow() {
+    val services = LocalServices.current
+    val scanning by services.library.scanning.collectAsStateWithLifecycle()
+    ListRow(
+        primary = stringResource(if (scanning) R.string.library_scanning else R.string.row_rescan),
+        secondary = stringResource(R.string.row_rescan_hint),
+        onClick = { services.library.rescan() }
+    )
+}
+
+/**
  * The name and the one-line description of each settings page, as resource ids.
  *
- * Ids rather than strings so both the panorama's section and this page can use them, and neither has
- * to be composable just to name a row.
+ * Ids rather than strings so nothing has to be composable just to name a row.
  */
 @StringRes
 internal fun titleOf(page: SettingsPage): Int = when (page) {

@@ -211,7 +211,7 @@ fun PlaylistsScreen(onNavigate: (Screen) -> Unit) {
  * three where the page underneath it drew two.
  */
 @Composable
-private fun secondaryOf(playlist: Playlist, library: Library): String {
+internal fun secondaryOf(playlist: Playlist, library: Library): String {
     val playable = library.resolve(playlist.trackIds).size
     val missing = playlist.entries.size - playable
     val parts = buildList {

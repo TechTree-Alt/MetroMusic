@@ -16,12 +16,12 @@ import java.io.File
  * why they are an enum and not indices: inserting a section in a later version must not silently
  * shuffle everyone's saved order.
  *
- * [Settings] is deliberately last. The panorama wraps, so the last section is one backward swipe
- * from the first — which is how settings ends up "to the left of the start screen" without being
- * buried in a submenu.
+ * There used to be a `Settings` section as well. Settings are in the home screen's application bar
+ * menu, under "…", so the panorama no longer repeats them. A saved order or hidden set that still
+ * names it is harmless: [Settings.sections] drops names that are no longer here.
  */
 enum class LibrarySection {
-    Artists, Albums, Songs, Genres, More, History, Settings
+    Artists, Albums, Songs, Genres, More, History
 }
 
 /**

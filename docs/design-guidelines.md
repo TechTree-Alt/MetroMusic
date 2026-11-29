@@ -43,6 +43,18 @@ Microsoft document from the platform's own time; none of it is paraphrased from 
   *or lets the user confirm closing it*, which is what this app's two-press exit does. *(Cert
   5.2.4.1–5.2.4.3)*
 
+## Launch and page entrances
+
+- Windows Phone 8 apps load quickly and usually need no splash screen; a splash screen is for apps
+  that take more than a couple of seconds to load. *(SDK: How to create a splash screen for Windows
+  Phone)* The home screen is held back until it can appear whole, for two seconds at most, with no
+  splash screen.
+- Use a progress indicator for a time-consuming operation. *(SDK: App performance considerations for
+  Windows Phone)* A library scan that outlasts those two seconds shows the progress dots.
+- A page arrives with the turnstile, ForwardIn: −80° → 0° about its left edge in 350 ms, ExponentialEase
+  (exponent 6) easing out. *(Toolkit: TurnstileTransition storyboards)* The home screen's first
+  appearance after a launch uses the same entrance.
+
 ## Text
 
 - Capitalisation *(Guide: Text guidelines – capitalization)*:

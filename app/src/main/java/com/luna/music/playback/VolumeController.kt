@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlin.math.roundToInt
 
 /**
  * The music stream's volume, and whether the app is currently showing it.
@@ -32,6 +33,13 @@ class VolumeController(context: Context) {
         val level: Float get() = if (steps <= 0) 0f else step.toFloat() / steps
 
         val muted: Boolean get() = step == 0
+
+        /**
+         * The level as a number out of 100, which is what the banner shows. Android counts the music
+         * stream in its own steps (15 on most phones, but 25, 30 or 160 on others), so the raw step
+         * meant nothing to read — "7" at half volume on one phone, "80" on another.
+         */
+        val percent: Int get() = if (steps <= 0) 0 else (step * 100f / steps).roundToInt()
     }
 
     private val _state = MutableStateFlow(VolumeState())
@@ -55,7 +63,7 @@ class VolumeController(context: Context) {
         val steps = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
         manager.setStreamVolume(
             AudioManager.STREAM_MUSIC,
-            (level.coerceIn(0f, 1f) * steps).toInt(),
+            (level.coerceIn(0f, 1f) * steps).roundToInt(),
             0
         )
         publish(showing = true)

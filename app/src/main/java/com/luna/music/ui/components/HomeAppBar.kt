@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -23,24 +22,28 @@ import com.luna.music.R
 import kotlin.math.sqrt
 
 /**
- * The home panorama's application bar: WP8's own, **minimized**, as the design guidelines for the
- * Panorama control ask of any app bar on a panorama.
+ * The home panorama's application bar: the same [ApplicationBar] as every other page's, laid out the
+ * same way — the last thing in the page's column, under the panorama — and keeping whether it is open
+ * to itself, so it opens, closes and turns with its page exactly as the bar on any other page does.
+ * Since the page area ends where the now-playing strip begins, that puts it directly above the strip.
  *
- * Shut, it is a thin strip of the phone's chrome grey with the "…" at its right end, which is all the
- * height the panorama gives up to it; the lists want every pixel of the rest. Tapping the strip slides
- * it up to show its button with the caption under it and the menu, and using either, tapping outside,
- * or Back puts it away again. See [ApplicationBar].
+ * Its search ring is always showing, one tap from every section; the "…" shows the caption and the
+ * menu, which holds settings.
  *
- * @param insetNavigationBar whether this bar is the last thing on the screen and has to clear the
- *   gesture bar itself. Animated, so the bar does not jump when that changes.
+ * It used to be a separate layer the shell drew over the bottom of the screen, opened and closed from
+ * the shell, lifted over the strip by an animated offset and slid and faded by animations of its own.
+ * Built that way it was the one bar in the app whose opening and closing did not look like the others,
+ * and noticeably slower.
+ *
+ * @param insetNavigationBar whether the bar is the last thing on the screen and has to clear the
+ *   gesture bar itself, which is when nothing is playing and there is no strip under it. Animated with
+ *   the strip, so the bar does not jump when the strip comes or goes.
  */
 @Composable
 fun HomeAppBar(
     onSearch: () -> Unit,
     onSettings: () -> Unit,
     insetNavigationBar: Boolean,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -55,20 +58,15 @@ fun HomeAppBar(
             AppBarAction(label = search, icon = { tint -> SearchGlyph(tint) }, onClick = onSearch)
         ),
         // Settings in the menu, where Windows Phone apps kept them: reachable from every section of
-        // the panorama, and still reachable if the settings section itself is turned off.
+        // the panorama. This is the only way to them from the home screen; the panorama has no
+        // settings section.
         menuItems = listOf(
             AppBarMenuItem(label = stringResource(R.string.section_settings), onClick = onSettings)
         ),
-        mode = ApplicationBarMode.Minimized,
         bottomPadding = bottom,
-        expanded = expanded,
-        onExpandedChange = onExpandedChange,
         modifier = modifier
     )
 }
-
-/** How tall the home screen's bar is at rest — shut, minimized — without the gesture bar under it. */
-val HomeAppBarRestingHeight: Dp = MinimizedHeight
 
 /**
  * The WP8 search mark, drawn rather than typed: a lens with its handle running down to the *left*,
@@ -95,10 +93,3 @@ private fun SearchGlyph(tint: Color, size: Dp = 20.dp) {
         )
     }
 }
-
-/**
- * How much room the home screen keeps clear at its bottom for the application bar, which the shell
- * draws over the bottom of the screen rather than giving a place in the layout (so that no page ever
- * changes height when it comes and goes).
- */
-val LocalHomeBarSpace = compositionLocalOf { 0.dp }
